@@ -89,7 +89,7 @@ def layout(title: str, description: str, url: str, content: str, body_class: str
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="{description}">
 {social_meta}
-<title>{title} · FuTseYi</title><link rel="canonical" href="{url}">
+<title>{title} · {escape(SITE_METADATA["site_name"])}</title><link rel="canonical" href="{url}">
 <link rel="alternate" type="application/rss+xml" title="Blog RSS" href="/rss.xml">
 {icons}
 {shared["preloads"]}

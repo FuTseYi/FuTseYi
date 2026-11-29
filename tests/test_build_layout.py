@@ -1,5 +1,6 @@
 """The site chrome is prepared once while metadata stays page-specific."""
 import unittest
+from unittest.mock import patch
 
 import build
 
@@ -29,6 +30,10 @@ class LayoutTests(unittest.TestCase):
         self.assertIn('as="font"', shared["preloads"])
         self.assertIn(shared["preloads"], first)
         self.assertIn(shared["preloads"], second)
+        with patch.dict(build.SITE_METADATA, site_name="New & Name"):
+            renamed = build.layout("Page", "Description", build.SITE + "/blog/",
+                                   "", shared=shared)
+        self.assertIn("<title>Page · New &amp; Name</title>", renamed)
 
 
 if __name__ == "__main__":

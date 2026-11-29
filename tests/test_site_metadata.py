@@ -25,11 +25,10 @@ class SiteMetadataTests(unittest.TestCase):
             image.write_bytes(b"test")
             source = """<!doctype html><html lang="zh-CN"><head>
 <meta name="description" content="A &amp; B">
-<meta property="og:site_name" content="Example">
-<meta property="og:title" content="Example Home">
-<meta property="og:locale" content="en_US"><meta name="twitter:site" content="@example">
+<title>Example &amp; Home</title>
 <!-- SOCIAL-METADATA:START --><meta property="og:title" content="stale"><!-- SOCIAL-METADATA:END -->
 <link rel="canonical" href="https://example.org/"></head><body>
+<a href="https://x.com/example" rel="me">X</a>
 <figure class="portrait"><img src="assets/images/profile/portrait.png" alt="A portrait" width="600" height="900"></figure>
 <section id="second" data-toc-label="Second"></section><section id="unlisted"></section>
 <section id="first" data-toc-label="First"></section>
@@ -37,11 +36,30 @@ class SiteMetadataTests(unittest.TestCase):
             (root / "index.html").write_text(source, encoding="utf-8")
             metadata = load_site_metadata(root)
             generated = render_homepage(source, metadata)
+            self.assertEqual(metadata["title"], "Example & Home")
+            self.assertEqual(metadata["site_name"], metadata["title"])
+            self.assertIn('property="og:title" content="Example &amp; Home"', generated)
+            self.assertIn('property="og:site_name" content="Example &amp; Home"', generated)
+            self.assertIn('property="og:description" content="A &amp; B"', generated)
+            self.assertIn('name="twitter:description" content="A &amp; B"', generated)
+            self.assertIn('property="og:url" content="https://example.org/"', generated)
+            self.assertEqual(generated.count('name="twitter:site"'), 1)
+            self.assertIn('name="twitter:site" content="@example"', generated)
+            self.assertNotIn('content="stale"', generated)
             self.assertIn('content="https://example.org/assets/images/profile/portrait.png"', generated)
             self.assertIn('content="A portrait"', generated)
             self.assertLess(generated.index('href="#second"'), generated.index('href="#first"'))
             self.assertNotIn('href="#unlisted"', generated)
             self.assertIn('content="zh_CN"', generated)
+            changed = source.replace('Example &amp; Home', 'New identity').replace(
+                'A &amp; B', 'New description').replace('example.org', 'new.example').replace(
+                'x.com/example', 'x.com/new_account')
+            (root / "index.html").write_text(changed, encoding="utf-8")
+            updated = render_homepage(changed, load_site_metadata(root))
+            for value in ("New identity", "New description", "https://new.example/",
+                          "https://new.example/assets/images/profile/portrait.png", "@new_account"):
+                with self.subTest(value=value):
+                    self.assertIn(f'content="{value}"', updated)
 
     def test_canonical_origin_validation(self):
         with tempfile.TemporaryDirectory() as directory:
