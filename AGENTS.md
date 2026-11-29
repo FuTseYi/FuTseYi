@@ -12,6 +12,7 @@ Maintain a lightweight, portable static site.
 - `BLOG_INDEX.json` is a tracked discovery index generated from Markdown metadata. Update via `python scripts/blog_index.py --write` and verify via `--check`; never edit JSON by hand.
 - Do not commit generated `_site/`, `blog/`, `rss.xml`, or `sitemap.xml` to Source.
 - The homepage canonical defines the public origin. Use `site_metadata.py` for URL mapping and keep hosting configuration in the publishing workflow.
+- Shared metadata ownership and generation are defined in [ARCHITECTURE.md](ARCHITECTURE.md); do not manually duplicate generated social tags in Source.
 
 ## Engineering principles
 

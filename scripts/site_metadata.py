@@ -24,6 +24,9 @@ class HomepageParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.meta: dict[str, str] = {}
         self.canonical = ""
+        self.title = ""
+        self.in_title = False
+        self.twitter_site = ""
         self.lang = "en"
         self.portrait: dict[str, str] = {}
         self.portrait_depth = 0
@@ -31,6 +34,12 @@ class HomepageParser(HTMLParser):
 
     def handle_starttag(self, tag, attributes):
         attrs = dict(attributes)
+        if tag == "title":
+            self.in_title = True
+        if tag == "a" and "me" in attrs.get("rel", "").split():
+            profile = urlsplit(attrs.get("href", ""))
+            if profile.hostname == "x.com":
+                self.twitter_site = "@" + profile.path.strip("/")
         if tag == "html":
             self.lang = attrs.get("lang", "en")
         if tag == "meta":
@@ -49,8 +58,14 @@ class HomepageParser(HTMLParser):
             self.portrait = attrs
 
     def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
         if self.portrait_depth:
             self.portrait_depth -= 1
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title += data
 
 
 def _parse_homepage(root: Path) -> HomepageParser:
@@ -115,16 +130,15 @@ def load_site_metadata(root: Path) -> dict:
         raise ValueError(f"index.html: unsupported About portrait type: {source}")
 
     values = parser.meta
-    title = values.get("og:title", "").strip()
+    title = parser.title.strip()
     description = values.get("description", "").strip()
-    site_name = values.get("og:site_name", "").strip()
-    twitter_site = values.get("twitter:site", "").strip()
-    if not all((title, description, site_name, twitter_site)):
-        raise ValueError("index.html: missing homepage title, description, site name, or X account")
+    twitter_site = parser.twitter_site
+    if not all((title, description, twitter_site)):
+        raise ValueError("index.html: missing homepage title, description, or X account")
 
     return {
         "origin": origin, "title": title, "description": description,
-        "site_name": site_name, "twitter_site": twitter_site,
+        "site_name": title, "twitter_site": twitter_site,
         "image": image_url, "image_type": image_type,
         "image_width": str(int(portrait["width"])),
         "image_height": str(int(portrait["height"])),
