@@ -104,6 +104,7 @@ def render():
       +home["languages"]+'\n\n'
       +home["motto_label"]+'\n\n'
       +'\n\n'.join(f'*{quote}*' for quote in home["quotes"])+'\n\n'
+      +'<img align="right" src="assets/images/profile/signature.svg" width="160" alt="Shine">\n\n'
       +' · '.join(home["links"])+'\n\n'
       +home["badge"]+'\n\n'
       +'## Active In\n\n'

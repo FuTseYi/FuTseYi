@@ -18,6 +18,8 @@ Hey, I'm **FuTseYi** (傅謝懿). Just **Shine** is fine. I'm an MPhil student a
 
 *People can retire, but the spirit cannot retire. - Gundam*
 
+<img align="right" src="assets/images/profile/signature.svg" width="160" alt="Shine">
+
 [Email](mailto:hello@futseyi.com) · [GitHub](https://github.com/FuTseYi) · [LinkedIn](https://www.linkedin.com/in/futseyi) · [X](https://x.com/FuTseYi) · [RSS](https://www.futseyi.com/rss.xml)
 
 <a class="visitor-counter" href="https://visit.futseyi.com/status?path=https%3A%2F%2Fwww.futseyi.com%2F" target="_blank" rel="noopener noreferrer"><img src="https://visit.futseyi.com/api/combined?path=https%3A%2F%2Fwww.futseyi.com%2F" alt="Visitor badge"></a>

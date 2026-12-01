@@ -46,6 +46,7 @@ def assemble(root):
     for name in ("LICENSE", "LICENSE-CONTENT", "LICENSING.md"):
         shutil.copy2(root / name, site / name)
     shutil.copy2(root / "PUBLISHED_README.md", site / "README.md")
+    signature = (root / "assets/images/profile/signature.svg").read_text(encoding="utf-8").strip()
     log += run(root, "site_metadata.py", "--update-homepage")
     for name in ("assets", "blog"):
         shutil.copytree(root / name, site / name)
@@ -58,7 +59,7 @@ def assemble(root):
         raise ValueError("Source robots.txt must not declare a Sitemap; it is generated during build")
     robots.write_text(robot_rules + "\nSitemap: " + origin + "/sitemap.xml\n", encoding="utf-8")
     for page in site.rglob("*.html"):
-        html = page.read_text(encoding="utf-8")
+        html = page.read_text(encoding="utf-8").replace("<!-- SIGNATURE -->", signature)
         html = re.sub(r'(<a\b[^>]*\bhref=[\'"])' + re.escape(origin) + r'(?=/)', r'\1', html)
         page.write_text(html, encoding="utf-8")
     # Pagefind's banner and progress lines are noise on success; surface them on failure.

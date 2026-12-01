@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     class="shine-signature"
+     viewBox="0 0 280 120"
+     fill="none"
+     stroke-width="2.5"
+     stroke-linecap="round"
+     stroke-linejoin="round"
+     role="img"
+     aria-label="Shine">
+
+  <defs>
+    <linearGradient id="shine-gradient"
+                    x1="20" y1="0"
+                    x2="270" y2="0"
+                    gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#003366"/>
+      <stop offset="32%" stop-color="#003366"/>
+      <stop offset="68%" stop-color="#CC9900"/>
+      <stop offset="100%" stop-color="#CC9900"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .shine-signature path {
+        stroke-dasharray: 1 1;
+      }
+
+      .shine-signature .shine-main {
+        animation:
+          shine-main-dash 7s cubic-bezier(.35,.15,.65,.9) infinite,
+          shine-main-visibility 7s steps(1,end) infinite;
+      }
+
+      .shine-signature .shine-dot {
+        animation:
+          shine-dot-dash 7s linear infinite,
+          shine-dot-visibility 7s steps(1,end) infinite;
+      }
+
+      .shine-signature .shine-tail {
+        animation:
+          shine-tail-dash 7s cubic-bezier(.35,.15,.65,.9) infinite,
+          shine-tail-visibility 7s steps(1,end) infinite;
+      }
+    }
+
+    @keyframes shine-main-dash {
+      0%, 5%    { stroke-dashoffset: 1; }
+      28%, 83%  { stroke-dashoffset: 0; }
+      96%, 100% { stroke-dashoffset: 1; }
+    }
+
+    @keyframes shine-dot-dash {
+      0%, 30%   { stroke-dashoffset: 1; }
+      32%, 79%  { stroke-dashoffset: 0; }
+      81%, 100% { stroke-dashoffset: 1; }
+    }
+
+    @keyframes shine-tail-dash {
+      0%, 34%   { stroke-dashoffset: 1; }
+      48%, 68%  { stroke-dashoffset: 0; }
+      78%, 100% { stroke-dashoffset: 1; }
+    }
+
+    @keyframes shine-main-visibility {
+      0%        { visibility: hidden; }
+      5%        { visibility: visible; }
+      96%, 100% { visibility: hidden; }
+    }
+
+    @keyframes shine-dot-visibility {
+      0%        { visibility: hidden; }
+      30%       { visibility: visible; }
+      81%, 100% { visibility: hidden; }
+    }
+
+    @keyframes shine-tail-visibility {
+      0%        { visibility: hidden; }
+      34%       { visibility: visible; }
+      78%, 100% { visibility: hidden; }
+    }
+  </style>
+
+  <!-- Shi -->
+  <path class="shine-main"
+        stroke="url(#shine-gradient)"
+        pathLength="1"
+        d="M83 22
+           C70 10 46 19 39 34
+           C31 50 60 55 64 69
+           C70 87 44 103 27 92
+           C17 84 30 79 42 85
+           C56 94 69 98 81 84
+           C96 67 106 35 118 22
+           C129 10 136 20 124 38
+           C113 56 95 77 88 94
+           C98 76 108 62 118 65
+           C131 69 109 94 121 95
+           C133 96 142 76 148 65
+           C143 81 133 95 144 95
+           C150 95 154 91 158 87"/>
+
+  <!-- Dot of i -->
+  <path class="shine-dot"
+        stroke="#CC9900"
+        pathLength="1"
+        d="M153 50 Q154 49 155 48"/>
+
+  <!-- ne -->
+  <path class="shine-tail"
+        stroke="url(#shine-gradient)"
+        pathLength="1"
+        d="M158 87
+           C164 81 169 71 173 65
+           C170 76 165 86 162 95
+           C173 77 184 62 193 66
+           C205 71 182 94 195 95
+           C208 96 224 80 225 72
+           C226 62 211 66 207 81
+           C201 99 224 99 242 89
+           C252 84 261 82 270 81"/>
+</svg>

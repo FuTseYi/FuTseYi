@@ -313,6 +313,9 @@ strong { font-weight: 600; }
   }
 
 .hero-content { min-width:0; }
+.signature { display: inline-block; width: 1.8em; margin-left: .08em; vertical-align: -.17em; }
+.signature svg { display: block; width: 100%; height: auto; }
+.article-signature{display:block;width:10rem;max-width:100%;margin:32px 0 0 auto}
 
 .hero .handwritten-name { font-family: Caveat, var(--font); font-weight: 700; }
 
@@ -322,12 +325,7 @@ strong { font-weight: 600; }
     line-height: 1.15; letter-spacing: 0;
   }
 
-.hero h1 .alias {
-    font-family: inherit;
-    font-size: .5em; font-weight: 500;
-    white-space: nowrap;
-    letter-spacing: .02em; color: var(--ink-faint);
-  }
+
 
 
 /* About text and aligned labels. */
@@ -822,7 +820,7 @@ html:not(.js) .search-open,html:not(.js) .search-dialog{display:none}
 .article-head h1{margin:10px 0 13px;font-size:clamp(28px,4vw,40px);line-height:1.35;overflow-wrap:anywhere;text-wrap:pretty}
 .post-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:17px}
 .post-tag{border-radius:5px;padding:2px 9px;color:var(--ink-soft);font-size:12px}
-.post-neighbors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px;border-top:1px solid var(--line);margin-top:55px;padding-top:24px}
+.post-neighbors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px;border-top:1px solid var(--line);margin-top:32px;padding-top:24px}
 .post-neighbor{display:block;min-width:0;margin:-12px;padding:12px;border-radius:10px;color:var(--ink);transition:background-color .16s}
 .post-neighbor.next{text-align:right;grid-column:2}
 .post-neighbor-label{display:flex;align-items:center;gap:9px;color:var(--ink-faint);font-size:12px;margin-bottom:4px}
