@@ -22,7 +22,7 @@ Hey, I'm **FuTseYi** (傅謝懿). Just **Shine** is fine. I'm an MPhil student a
 
 [Email](mailto:hello@futseyi.com) · [GitHub](https://github.com/FuTseYi) · [LinkedIn](https://www.linkedin.com/in/futseyi) · [X](https://x.com/FuTseYi) · [RSS](https://www.futseyi.com/rss.xml)
 
-<a class="visitor-counter" href="https://visit.futseyi.com/status?path=https%3A%2F%2Fwww.futseyi.com%2F" target="_blank" rel="noopener noreferrer"><img src="https://visit.futseyi.com/api/combined?path=https%3A%2F%2Fwww.futseyi.com%2F" alt="Visitor badge"></a>
+<a class="visitor-counter" href="https://visit.futseyi.com/status?path=https%3A%2F%2Fwww.futseyi.com%2F" target="_blank" rel="noopener noreferrer"><img src="https://visit.futseyi.com/api/combined?path=https%3A%2F%2Fwww.futseyi.com%2F" alt="Visitor badge" width="132" height="18"></a>
 
 ## Active In
 
