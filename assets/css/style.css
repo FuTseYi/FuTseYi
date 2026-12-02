@@ -35,7 +35,8 @@
     --code-deleted:#b42318;
     --code-added:#166c43;
     --code-mark:rgba(214,168,57,.16);
-    --max-width: 960px;
+    --max-width: 900px;
+    --article-width: 836px;
   }
 
 :root[data-theme="dark"] {
@@ -205,7 +206,7 @@ strong { font-weight: 600; }
 /* One layer spans the bar and its expanded menu. */
 .header-inner::before{
     content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-    border-radius:inherit;clip-path:inset(0 round 14px);
+    border-radius:inherit;
     opacity:0;visibility:hidden;
     transition:opacity .4s ease-in-out,visibility 0s .4s;
   }
@@ -581,7 +582,7 @@ section.section { padding: 24px 0; }
 @media(min-width:1600px){
  .page-toc{display:flex;position:fixed;right:max(16px,calc((100vw - var(--max-width)) / 2 - 176px));top:50%;transform:translateY(-50%)}
  .page-toc.archive-toc{left:max(16px,calc((100vw - var(--max-width)) / 2 - 176px));right:auto}
- .article-layout:has(.article-toc){--toc-gap:calc((var(--max-width) - 836px) / 2 + 44px);display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:var(--toc-gap);width:calc(100% + var(--toc-gap) + 160px)}
+ .article-layout:has(.article-toc){--toc-gap:calc((var(--max-width) - var(--article-width)) / 2 + 44px);display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:var(--toc-gap);width:calc(100% + var(--toc-gap) + 160px)}
  .article-main{min-width:0}
  .page-toc.article-toc{position:sticky;align-self:start;top:max(calc(var(--nav-h) + 20px),calc(50vh - var(--toc-height,420px) / 2));right:auto;transform:none}
 }
@@ -605,8 +606,6 @@ footer {
 .footer-license:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible),.footer-back-top:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible),.footer-brand:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible){color:var(--gold-ink);text-decoration:none}
 .footer-back-top{display:inline-flex;align-items:center;gap:6px;margin-left:auto;white-space:nowrap}
 .footer-back-top .link-arrow{position:relative;top:2px;margin-left:0}
-.footer-back-top .link-arrow{animation:footer-back-top 1.4s ease-in-out infinite}
-@keyframes footer-back-top{50%{transform:translateY(-3px) rotate(-45deg)}}
 .footer-divider{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
 .footer-brand{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
 .footer-brand > span{font:600 21px/1.2 Caveat,var(--font)}
@@ -734,7 +733,6 @@ section.section { padding: 20px 0; }
 .web-evolution-stack h2{font-size:12px;font-weight:500;color:var(--ink-faint);margin:0 0 8px}
 .web-evolution-stack p{font-size:13px;line-height:1.75;color:var(--ink-soft)}
 @media(max-width:680px){.web-evolution{margin-top:18px}.web-evolution-history li{grid-template-columns:82px minmax(0,1fr);gap:10px}}
-@media(prefers-reduced-motion:reduce){.web-evolution-panel,.web-evolution-toggle::after,.article-toc-toggle::after,button.list-toggle::after{transition:none}}
 @media(prefers-reduced-motion:reduce){:is(.article-toc-toggle,.web-evolution-toggle,button.list-toggle):is(:where(html:not(.touch-input)) :hover,:active,:focus-visible)::after{transform:rotate(45deg)}:is(.article-toc-inline.is-open .article-toc-toggle,.web-evolution.is-open .web-evolution-toggle,button.list-toggle[aria-expanded="true"][data-has-more="false"]):is(:where(html:not(.touch-input)) :hover,:active,:focus-visible)::after{transform:rotate(225deg)}}
 
 /* Blog: shared page width, navigation and footer. */
@@ -811,7 +809,7 @@ html:not(.js) .search-open,html:not(.js) .search-dialog{display:none}
 .tag-group[open]{width:100%}
 .tag-group ul{padding:9px 0 5px 19px}
 .tag-group li+li{margin-top:4px}
-.article-page .blog-container{max-width:836px}
+.article-page .blog-container{max-width:var(--article-width)}
 .article-meta{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .article-head{margin:30px 0 38px}
 .article-head h1{margin:10px 0 13px;font-size:clamp(28px,4vw,40px);line-height:1.35;overflow-wrap:anywhere;text-wrap:pretty}
@@ -918,7 +916,7 @@ a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-arrow{t
 a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-arrow-left{transform:translateX(-3px) rotate(225deg)}
 .link-arrow-up{transform:rotate(-45deg)}
 a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-arrow-up{transform:translateY(-3px) rotate(-45deg)}
-@media(prefers-reduced-motion:reduce){.link-arrow{transition:none}a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-arrow{transform:rotate(45deg)}a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-arrow-up{transform:rotate(-45deg)}a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-arrow-left{transform:rotate(225deg)}}
+@media(prefers-reduced-motion:reduce){a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-arrow{transform:rotate(45deg)}a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-arrow-up{transform:rotate(-45deg)}a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-arrow-left{transform:rotate(225deg)}}
 
 a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible){color:var(--gold-ink)}
 
@@ -930,7 +928,7 @@ a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible){color:var(--g
     background-position:left calc(100% - var(--underline-offset,0px));
     background-size:var(--underline-width) 1.5px;
     -webkit-box-decoration-break:clone;box-decoration-break:clone;
-    transition:background-size .48s cubic-bezier(.22,1,.36,1),color .3s ease;
+    transition:background-size .22s cubic-bezier(.22,1,.36,1),color .15s ease;
   }
 :where(a:not(:has(img),.blog-entry,.post-neighbor,.page-toc a,#search-results li a),.theme-control,.list-toggle,.search-open):is(:where(html:not(.touch-input)) :hover,:active,:focus-visible),:is(.education-list .education-item,.project-item):is(:where(html:not(.touch-input)) :hover,:active,:focus-within) a,:is(.education-list .education-item,.project-item):is(:where(html:not(.touch-input)) :hover,:active,:focus-within) .link-label,.blog-entry:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-label,#search-results li a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) .link-label,.post-neighbor:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible) strong{
     --underline-width:100%;
@@ -938,9 +936,5 @@ a:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible){color:var(--g
 .nav-links a,.theme-control{--underline-offset:2px}
 .nav-links a.is-active{--underline-width:100%}
 @media(max-width:860px){.nav-links a,.search-open{background-image:none}}
-@media(prefers-reduced-motion:reduce){
-  :where(a,.theme-control,.list-toggle,.search-open,.link-label,.post-neighbor strong){transition:none}
-  .article-toc-inline nav{animation:none}
-}
 
 .title-tail{white-space:nowrap}

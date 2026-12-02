@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build homepage post links and synchronize the GitHub profile README."""
+"""Synchronize the GitHub profile README from homepage and article sources."""
 import argparse
 import re
 from datetime import date
@@ -115,35 +115,11 @@ def render():
       +f'[View all articles]({site}/blog/)\n'
     )
 
-def update_site():
-    """Inject the same latest-post list into the deployed homepage, not source HTML."""
-    from html import escape as html_escape
-    SITE=site_url()
-    output=ROOT/"_site"/"index.html"
-    html=output.read_text(encoding="utf-8")
-    if "<!-- LATEST-POSTS -->" not in html:
-        raise ValueError("Missing homepage Latest Posts slot")
-    entries=[]
-    posts=read_post_entries(limit=None)
-    for dt,slug,title in posts[:6]:
-        url=f"{SITE}/blog/{slug}/"
-        entries.append(f'<article class="project-item"><time class="contribution-date" datetime="{dt.isoformat()}">{dt:%Y.%m.%d}</time><div><h3><a href="{html_escape(url,quote=True)}"><span class="link-label">{html_escape(title[:-2])}<span class="title-tail">{html_escape(title[-2:])}&nbsp;<span class="link-arrow" aria-hidden="true"></span></span></span></a></h3></div></article>')
-    content='<div class="project-list" id="latest-posts">'+"".join(entries)+'</div>'
-    if len(posts)>6 or not posts:
-        label="View all articles" if posts else "Browse recent articles"
-        content+=f'<a class="list-toggle" href="{SITE}/blog/">{label} <span class="link-arrow" aria-hidden="true"></span></a>'
-    html=re.sub(r"<!-- LATEST-POSTS -->.*?<!-- /LATEST-POSTS -->",lambda _: content,html,flags=re.S)
-    output.write_text(html,encoding="utf-8")
-    print("Injected latest blog posts into deployed homepage.")
-
 def main():
     arg=argparse.ArgumentParser()
     arg.add_argument("--sync-profile",action="store_true")
-    arg.add_argument("--update-site",action="store_true")
     args=arg.parse_args()
-    if args.update_site:
-        update_site();return
     if not args.sync_profile:
-        arg.error("specify --update-site or --sync-profile")
+        arg.error("specify --sync-profile")
     (ROOT / "README.md").write_text(render(), encoding="utf-8", newline="\n")
 if __name__=="__main__":main()

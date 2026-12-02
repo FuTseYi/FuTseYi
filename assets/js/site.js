@@ -16,7 +16,6 @@
   }
   const themeControl = document.querySelector('.theme-control');
   const themes = ['system', 'light', 'dark'];
-  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
   const syncTheme = () => {
     const theme = root.dataset.theme || 'system';
     const next = themes[(themes.indexOf(theme) + 1) % themes.length];
@@ -33,7 +32,6 @@
     try { localStorage.setItem('site-theme', theme); } catch {}
     syncTheme();
   });
-  systemTheme.addEventListener('change', syncTheme);
   window.addEventListener('storage', (event) => {
     if (event.key !== 'site-theme' && event.key !== null) return;
     if (event.newValue === 'light' || event.newValue === 'dark') root.dataset.theme = event.newValue;
@@ -94,11 +92,12 @@
   });
   const toggle = header.querySelector('.nav-toggle');
   const nav = document.getElementById('primary-navigation');
+  const compactNav = matchMedia('(max-width: 860px)');
   const setOpen = (open) => {
     header.classList.toggle('menu-open', open);
     toggle?.setAttribute('aria-expanded', String(open));
     toggle?.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
-    if (nav) nav.inert = window.innerWidth <= 860 && !open;
+    if (nav) nav.inert = compactNav.matches && !open;
   };
   setOpen(false);
   toggle?.addEventListener('click', () => setOpen(!header.classList.contains('menu-open')));
@@ -136,9 +135,13 @@
   document.addEventListener('click', (event) => {
     if (header.classList.contains('menu-open') && !header.contains(event.target)) setOpen(false);
   });
-  window.addEventListener('resize', () => {
-    setOpen(window.innerWidth <= 860 && header.classList.contains('menu-open'));
-  }, { passive: true });
+  compactNav.addEventListener('change', () => setOpen(false));
+
+  let engine;
+  const loadSearch = () => engine ??= import('/pagefind/pagefind.js').then(async pagefind => {
+    await pagefind.options({ excerptLength: 18, excerptEllipsis: '…' });
+    return pagefind;
+  });
 
   const initPage = () => {
     const controller = new AbortController();
@@ -162,7 +165,7 @@
       const syncHint = () => {
         hint.classList.toggle('is-visible', content.scrollHeight - content.clientHeight - content.scrollTop > 2);
       };
-      content.addEventListener('scroll', syncHint, { passive: true });
+      listen(content, 'scroll', syncHint, { passive: true });
       const observer = new ResizeObserver(syncHint);
       observer.observe(content);
       observers.push(observer);
@@ -179,7 +182,7 @@
         onChange?.();
       };
       setOpen(false);
-      button.addEventListener('click', () => setOpen(!container.classList.contains('is-open')));
+      listen(button, 'click', () => setOpen(!container.classList.contains('is-open')));
     };
     const addScrollFade = (content) => {
       const sync = () => {
@@ -218,6 +221,8 @@
     const targets = [...new Set(links
       .map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
       .filter(Boolean))];
+    const archiveDates = toc?.classList.contains('archive-toc')
+      ? document.querySelectorAll('.blog-entry .post-date') : [];
     let clickedTarget = null;
     const selectTarget = (id) => {
       const target = document.getElementById(id);
@@ -231,7 +236,7 @@
       clickedTarget = { id, top: Math.max(0, Math.min(top, document.documentElement.scrollHeight - window.innerHeight)), settled: false };
       schedule();
     };
-    links.forEach((link) => link.addEventListener('click', () => selectTarget(decodeURIComponent(link.hash.slice(1)))));
+    links.forEach((link) => listen(link, 'click', () => selectTarget(decodeURIComponent(link.hash.slice(1)))));
     const releaseTarget = () => { clickedTarget = null; schedule(); };
     listen(window, 'wheel', releaseTarget, { passive: true });
     listen(window, 'touchstart', releaseTarget, { passive: true });
@@ -251,11 +256,21 @@
       const navHeight = header.getBoundingClientRect().height;
       const probe = window.scrollY + navHeight + 28;
       let active = targets[0].id;
-      const ordered = [...targets].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
-      for (const el of ordered) {
-        if (el.getBoundingClientRect().top + window.scrollY <= probe) active = el.id;
+      let activeTop = -Infinity;
+      let lastTarget = targets[0];
+      let lastTop = -Infinity;
+      for (const target of targets) {
+        const top = target.getBoundingClientRect().top + window.scrollY;
+        if (top <= probe && top >= activeTop) {
+          active = target.id;
+          activeTop = top;
+        }
+        if (top >= lastTop) {
+          lastTarget = target;
+          lastTop = top;
+        }
       }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 6) active = ordered[ordered.length - 1].id;
+      if (window.innerHeight + window.scrollY >= root.scrollHeight - 6) active = lastTarget.id;
       // Keep the clicked section selected through smooth scrolling and bottom clamping.
       if (clickedTarget) {
         if (Math.abs(window.scrollY - clickedTarget.top) <= 2) clickedTarget.settled = true;
@@ -270,9 +285,9 @@
         toc.setAttribute('aria-hidden', String(!visible));
         toc.inert = !visible;
       }
-      if (toc?.classList.contains('archive-toc')) {
+      if (archiveDates.length) {
         const period = clickedTarget?.id.replace(/^(year|month)-/, '');
-        document.querySelectorAll('.blog-entry .post-date').forEach((date) => {
+        archiveDates.forEach((date) => {
           date.classList.toggle('is-active', Boolean(period && date.dateTime.startsWith(`${period}-`)));
         });
       }
@@ -336,7 +351,7 @@
         button.textContent = revealed === years.length ? 'Show less' : dated ? `Show more · ${years[revealed]}` : 'Show more';
       };
       sync();
-      button.addEventListener('click', () => {
+      listen(button, 'click', () => {
         revealed = revealed === years.length ? 0 : revealed + 1;
         sync();
         releaseTarget();
@@ -359,32 +374,26 @@
     const searchInput = document.getElementById('blog-search');
     if (searchInput) {
       const dialog = document.getElementById('search-dialog');
-      dialog.tabIndex = -1;
       dialog.autofocus = true;
       const openButton = document.querySelector('.search-open');
       const results = document.getElementById('search-results');
       const syncScrollHint = addScrollHint(results, dialog);
-      let engine;
       let sequence = 0;
-      const loadSearch = () => engine ??= import('/pagefind/pagefind.js').then(async pagefind => {
-        await pagefind.options({ excerptLength: 18, excerptEllipsis: '…' });
-        return pagefind;
-      });
       const openSearch = () => {
         dialog.showModal();
         searchInput.focus({ preventScroll: true });
         syncScrollHint();
       };
-      openButton.addEventListener('click', openSearch);
-      dialog.addEventListener('close', () => {
+      listen(openButton, 'click', openSearch);
+      listen(dialog, 'close', () => {
         ++sequence;
         searchInput.value = '';
         results.replaceChildren();
         syncScrollHint();
         openButton.focus({ preventScroll: true });
       });
-      dialog.querySelector('.search-close').addEventListener('click', () => dialog.close());
-      dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+      listen(dialog.querySelector('.search-close'), 'click', () => dialog.close());
+      listen(dialog, 'click', (event) => { if (event.target === dialog) dialog.close(); });
       listen(document, 'keydown', (event) => {
         if (event.key === 'Escape' && dialog.open) {
           event.preventDefault();
@@ -394,7 +403,7 @@
           if (dialog.open) dialog.close(); else openSearch();
         }
       });
-      searchInput.addEventListener('input', async () => {
+      listen(searchInput, 'input', async () => {
         const query = searchInput.value.trim();
         const request = ++sequence;
         results.replaceChildren();
@@ -404,6 +413,7 @@
         results.textContent = 'Searching…';
         try {
           const pagefind = await loadSearch();
+          if (controller.signal.aborted || request !== sequence) return;
           const found = await pagefind.debouncedSearch(query);
           if (controller.signal.aborted || request !== sequence || !found) return;
           results.replaceChildren();
@@ -413,6 +423,8 @@
           const titleQuery = query.normalize('NFKC').toLowerCase();
           const titleMatch = (item) => item.meta.title.normalize('NFKC').toLowerCase().includes(titleQuery);
           items.sort((a, b) => Number(titleMatch(b)) - Number(titleMatch(a)));
+          const terms = [...new Set(query.split(/\s+/))].sort((a, b) => b.length - a.length);
+          const pattern = new RegExp(terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'giu');
           const list = document.createElement('ul');
           items.forEach((item) => {
             const row = document.createElement('li');
@@ -421,8 +433,6 @@
             const label = document.createElement('span');
             label.className = 'link-label';
             const title = item.meta.title;
-            const terms = [...new Set(query.split(/\s+/))].sort((a, b) => b.length - a.length);
-            const pattern = new RegExp(terms.map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'giu');
             let end = 0;
             for (const match of title.matchAll(pattern)) {
               label.append(title.slice(end, match.index));
@@ -470,18 +480,20 @@
       copy.textContent = 'Copy';
       copy.setAttribute('aria-label', 'Copy code');
       let resetTimer;
-      copy.addEventListener('click', async () => {
-        clearTimeout(resetTimer);
-        timers.delete(resetTimer);
+      let copyRequest = 0;
+      listen(copy, 'click', async () => {
+        const request = ++copyRequest;
+        let label = 'Copied';
         try {
           await navigator.clipboard.writeText(original);
-          if (controller.signal.aborted) return;
-          copy.textContent = 'Copied';
         } catch {
-          if (controller.signal.aborted) return;
-          copy.textContent = 'Copy failed';
+          label = 'Copy failed';
         }
-        copy.setAttribute('aria-label', copy.textContent);
+        if (controller.signal.aborted || request !== copyRequest) return;
+        clearTimeout(resetTimer);
+        timers.delete(resetTimer);
+        copy.textContent = label;
+        copy.setAttribute('aria-label', label);
         resetTimer = setTimeout(() => {
           timers.delete(resetTimer);
           if (controller.signal.aborted) return;

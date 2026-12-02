@@ -220,13 +220,15 @@
     last = 0;
     if (!lost && visible && !document.hidden) { draw(); if (!reduced.matches) frame = requestAnimationFrame(tick); }
   };
-  const resize = new ResizeObserver(() => {
-    const bounds = layer.getBoundingClientRect();
+  const resize = new ResizeObserver(([{ contentRect: { width, height } }]) => {
+    if (!width || !height || lost) return;
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
-    const scale = Math.min(dpr, 1400 / bounds.width, Math.sqrt(1000000 / (bounds.width * bounds.height)));
-    canvas.width = Math.max(1, Math.floor(bounds.width * scale));
-    canvas.height = Math.max(1, Math.floor(bounds.height * scale));
-    gl.uniform2f(uniforms.resolution, canvas.width, canvas.height);
+    const scale = Math.min(dpr, 1400 / width, Math.sqrt(1000000 / (width * height)));
+    const pixelWidth = Math.max(1, Math.floor(width * scale));
+    const pixelHeight = Math.max(1, Math.floor(height * scale));
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+    gl.uniform2f(uniforms.resolution, pixelWidth, pixelHeight);
     refresh();
   });
   resize.observe(layer);

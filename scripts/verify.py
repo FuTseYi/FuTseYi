@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree
-from asset_urls import version_assets
+from asset_urls import asset_versioner
 from site_metadata import canonical_page_url, site_url
 from site_metadata import SOCIAL_REQUIRED_META, load_site_metadata
 from sync_activity import START as ACTIVITY_START, END as ACTIVITY_END, render as render_activity
@@ -150,11 +150,12 @@ def main():
                           if re.match(r"(?i)^\s*sitemap\s*:", line)]
     assert sitemap_directives == [ORIGIN + "/sitemap.xml"], "Expected exactly one correct robots sitemap directive"
 
+    version_assets = asset_versioner(ROOT)
     pages = {}
     for file in ROOT.rglob("*.html"):
         parsed = Page()
         html = file.read_text(encoding="utf-8")
-        assert version_assets(html, ROOT) == html, f"Stale shared asset version: {file}"
+        assert version_assets(html) == html, f"Stale shared asset version: {file}"
         parsed.feed(html)
         pages[file.resolve()] = parsed
 
