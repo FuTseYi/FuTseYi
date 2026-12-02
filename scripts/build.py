@@ -12,6 +12,7 @@ from itertools import groupby
 import re
 import shutil
 import struct
+import unicodedata
 from datetime import date, datetime, time, timezone
 from email.utils import format_datetime
 from html import escape, unescape
@@ -31,8 +32,8 @@ SITE_METADATA = load_site_metadata(ROOT)
 SITE = SITE_METADATA["origin"]
 SOURCE_REPOSITORY = "https://github.com/FuTseYi/FuTseYi"
 
-class FilenameAltFallback(Treeprocessor):
-    """Fill empty Markdown image alt text from the source filename."""
+class ArticleText(Treeprocessor):
+    """Render image alternatives and external links consistently."""
 
     def run(self, root):
         for image in root.iter("img"):
@@ -42,12 +43,47 @@ class FilenameAltFallback(Treeprocessor):
                 if fallback:
                     image.set("alt", fallback)
 
+        for link in root.iter("a"):
+            href = link.get("href", "")
+            if href and not len(link) and not (link.text or "").strip():
+                link.text = href
+            url = urlsplit(urljoin(SITE, href))
+            if url.scheme in {"http", "https"} and url.netloc != urlsplit(SITE).netloc:
+                link.set("target", "_blank")
+                rel = dict.fromkeys([*link.get("rel", "").split(), "noopener", "noreferrer"])
+                link.set("rel", " ".join(rel))
+
+
+class ArticleTables(Treeprocessor):
+    def run(self, root):
+        for parent in list(root.iter()):
+            for index, table in enumerate(list(parent)):
+                if table.tag != "table":
+                    continue
+                headers = table.findall("./thead/tr/th")
+                for header in headers:
+                    header.attrib.setdefault("scope", "col")
+                for cell in table.iter():
+                    if cell.tag not in {"th", "td"}:
+                        continue
+                    text = "".join(cell.itertext()).strip()
+                    if "/" in text and re.fullmatch(r"[\W_]+", text) and any(unicodedata.category(c) == "So" for c in text):
+                        cell.set("class", (cell.get("class", "") + " table-symbols").strip())
+                wrapper = ET.Element("div", {
+                    "class": "article-table", "role": "region",
+                    "aria-label": "Data table", "tabindex": "0",
+                })
+                parent.remove(table)
+                wrapper.append(table)
+                parent.insert(index, wrapper)
+
 
 def markdown_parser() -> markdown.Markdown:
     parser = markdown.Markdown(extensions=["extra", "sane_lists", "toc", "codehilite"],
                                extension_configs={"codehilite": {"guess_lang": False, "linenums": False}})
     # Runs after Markdown's inline image conversion; raw HTML is not modified.
-    parser.treeprocessors.register(FilenameAltFallback(parser), "filename_image_alt", 15)
+    parser.treeprocessors.register(ArticleText(parser), "article_text", 15)
+    parser.treeprocessors.register(ArticleTables(parser), "article_tables", 1)
     return parser
 
 
@@ -153,15 +189,18 @@ def image_dimensions(path: Path) -> tuple[int, int]:
 def size_article_images(article: str, folder: Path) -> str:
     def size(match: re.Match[str]) -> str:
         tag = match.group()
-        source = re.search(r'\bsrc="([^"]+)"', tag)
+        source = re.search(r'(?<![\w-])src="([^"]+)"', tag)
         if not source:
             return tag
         for attribute, value in (("loading", "lazy"), ("decoding", "async")):
-            if not re.search(rf'\b{attribute}=', tag):
+            if not re.search(rf'(?<![\w-]){attribute}=', tag):
                 tag = tag[:-2].rstrip() + f' {attribute}="{value}" />' if tag.endswith("/>") else tag[:-1] + f' {attribute}="{value}">'
-        if re.search(r'\bwidth=', tag):
+        if re.search(r'(?<![\w-])width=', tag):
             return tag
-        path = (folder / unescape(source[1])).resolve()
+        image_url = urlsplit(unescape(source[1]))
+        if image_url.scheme or image_url.netloc:
+            return tag
+        path = (folder / unquote(image_url.path)).resolve()
         if not path.is_relative_to(folder.resolve()) or not path.is_file():
             return tag
         width, height = image_dimensions(path)
@@ -204,7 +243,6 @@ def main() -> None:
         article = size_article_images(parser.convert(source), SOURCE / slug)
         # The frontmatter title is the page H1; preserve existing TOC IDs while shifting body headings.
         article = re.sub(r"<(/?)h([1-5])(?=[\s>])", lambda match: f"<{match[1]}h{int(match[2]) + 1}", article)
-        article = article.replace('<table>', '<div class="article-table" role="region" aria-label="Data table" tabindex="0"><table>').replace('</table>', '</table></div>')
         tags = ''.join(f'<a class="post-tag" href="/blog/tags/#{tag_id(tag)}"># {escape(tag)}</a>' for tag in item["tags"])
         header = f'<a class="back-link" href="/blog/"><span class="link-arrow link-arrow-left" aria-hidden="true"></span>All posts</a><div class="article-head"><span class="blog-kicker">BLOG & NOTES</span><h1>{escape(item["title"])}</h1><div class="article-meta"><time class="post-date" datetime="{item["date"]}">{pretty_date(item["date"])}</time><a class="post-date" href="{SOURCE_REPOSITORY}/edit/main/posts/{slug}/index.md" target="_blank" rel="noopener noreferrer"><em>Edit on GitHub</em></a></div><div class="post-tags">{tags}</div></div>'
         neighbors = []

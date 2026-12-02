@@ -52,6 +52,17 @@
   });
   const header = document.getElementById('site-header');
   if (!header) return;
+  history.scrollRestoration = 'manual';
+  const readingPositions = new Map();
+  let readingEntry = history.state?.index ?? 1;
+  const rememberReadingPosition = (persist = true) => {
+    const position = { left: window.scrollX, top: window.scrollY };
+    readingPositions.set(readingEntry, position);
+    if (persist) history.replaceState({ ...history.state, readingPosition: position }, '');
+  };
+  document.addEventListener('scrollend', () => {
+    if (root.classList.contains('is-ready') && !root.classList.contains('is-navigating')) rememberReadingPosition();
+  });
   header.classList.toggle('is-scrolled', window.scrollY > 6);
   const navigationProgress = document.createElement('div');
   navigationProgress.className = 'navigation-progress';
@@ -69,13 +80,17 @@
       }
     }
   }, true);
-  window.addEventListener('pageshow', () => {
+  window.addEventListener('pageshow', (event) => {
     navigationProgress.classList.remove('is-loading');
-    requestAnimationFrame(() => {
+    const returning = performance.getEntriesByType('navigation')[0]?.type !== 'navigate';
+    const position = !event.persisted && returning && history.state?.readingPosition;
+    document.fonts.ready.then(() => requestAnimationFrame(() => {
+      if (position) window.scrollTo({ ...position, behavior: 'instant' });
+      else if (!event.persisted && location.hash) document.getElementById(hashTargetId())?.scrollIntoView({ behavior: 'instant' });
       header.classList.toggle('is-scrolled', window.scrollY > 6);
       header.classList.remove('nav-reset');
       requestAnimationFrame(() => document.documentElement.classList.add('is-ready'));
-    });
+    }));
   });
   const toggle = header.querySelector('.nav-toggle');
   const nav = document.getElementById('primary-navigation');
@@ -108,6 +123,7 @@
     window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   });
   window.addEventListener('pagehide', () => {
+    rememberReadingPosition();
     header.classList.add('nav-reset');
     setOpen(false);
   });
@@ -284,8 +300,13 @@
     listen(window, 'scroll', schedule, { passive: true });
     listen(window, 'resize', releaseTarget, { passive: true });
     listen(window, 'hashchange', () => selectTarget(hashTargetId()));
-    if (location.hash) selectTarget(hashTargetId());
-    else schedule();
+    listen(window, 'pageshow', releaseTarget);
+    if (article) {
+      const observer = new ResizeObserver(schedule);
+      observer.observe(article);
+      observers.push(observer);
+    }
+    schedule();
     document.querySelectorAll('[data-expandable]').forEach((list) => {
       const extra = [...list.querySelectorAll(`:scope > ${list.dataset.expandable}`)].slice(3);
       if (!extra.length) return;
@@ -432,6 +453,8 @@
       });
     }
     document.querySelectorAll('.article pre').forEach((pre) => {
+      pre.tabIndex = 0;
+      pre.setAttribute('aria-label', 'Code block');
       const source = pre.querySelector('code') || pre;
       const original = source.textContent;
       const highlighted = pre.parentElement.classList.contains('codehilite') ? pre.parentElement : pre;
@@ -500,6 +523,7 @@
       return true;
     });
     swup.hooks.on('visit:start', async (visit) => {
+      rememberReadingPosition(!visit.history.popstate);
       root.classList.add('is-navigating');
       visit.animation.animate = false;
       visit.scroll.animate = false;
@@ -546,11 +570,15 @@
         incoming.head.querySelectorAll(socialMeta).forEach(meta => document.head.append(meta.cloneNode(true)));
       }
     }, { before: true });
-    swup.hooks.on('page:view', () => {
+    swup.hooks.on('page:view', (visit) => {
       if (!pendingPage) return;
       pendingPage = false;
       cleanupPage = initPage();
       syncNavigation();
+      readingEntry = history.state?.index ?? 1;
+      const position = visit.history.popstate && (readingPositions.get(readingEntry) ?? history.state?.readingPosition);
+      if (position) window.scrollTo({ ...position, behavior: 'instant' });
+      rememberReadingPosition();
       header.classList.toggle('is-scrolled', window.scrollY > 6);
     });
   }

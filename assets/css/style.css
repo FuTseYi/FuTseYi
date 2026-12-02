@@ -279,7 +279,7 @@ strong { font-weight: 600; }
 .nav-links a.is-active { color: var(--gold-ink); }
 
 .hero {
-    padding: var(--page-start) 0 44px;
+    padding: var(--page-start) 0 24px;
     position: relative;
     overflow: hidden;
   }
@@ -417,7 +417,7 @@ strong { font-weight: 600; }
 
 .portrait figcaption{font-size:11px;color:var(--ink-faint);text-align:center;margin-top:8px}
 .portrait .visitor-counter{display:flex;justify-content:center;margin-top:10px}
-.portrait .visitor-counter img{width:132px;max-width:100%;height:auto;min-height:18px}
+.portrait .visitor-counter img{width:132px;max-width:100%;height:18px;object-fit:contain}
 
 /* Hero and portrait responsive layout. */
 @media (min-width: 681px) {
@@ -430,7 +430,7 @@ strong { font-weight: 600; }
 }
 
 @media (max-width: 680px) {
- .hero{padding-bottom:max(36px,env(safe-area-inset-bottom))}
+ .hero{padding-bottom:max(20px,env(safe-area-inset-bottom))}
  .hero-grid{display:flex;flex-direction:column;grid-template-columns:1fr;column-gap:0}
  .hero-content{width:100%}
  .hero h1{font-size:clamp(30px,9vw,38px);margin-top:8px;text-align:center}
@@ -440,7 +440,7 @@ strong { font-weight: 600; }
  .hero-links .link-icon{width:15px;height:15px}
 }
 
-section.section { padding: 38px 0; }
+section.section { padding: 24px 0; }
 
 .section-heading {
     margin-bottom: 16px;
@@ -683,9 +683,7 @@ body { background-attachment: scroll; }
 
 .header-inner { padding: 0 16px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 
-section.section { padding: 32px 0; }
-
-.section-heading { margin-bottom: 18px; }
+section.section { padding: 20px 0; }
 
 .section-title { font-size: 24px; }
 
@@ -838,7 +836,9 @@ html:not(.js) .search-open,html:not(.js) .search-dialog{display:none}
 .article h5,.article h6{font-size:16px;font-weight:650;line-height:1.5;margin:26px 0 12px}
 .article ul,.article ol{padding-left:22px;margin:0 0 20px}
 .article li{margin:4px 0}
-.article img{display:block;width:auto;max-width:100%;max-height:min(70vh,640px);height:auto;margin-inline:auto;object-fit:contain;border-radius:6px}
+.article li > :is(ul,ol){margin-block:8px 0}
+.article :is(li,blockquote) > p:last-child{margin-bottom:0}
+.article img{display:block;max-width:100%;max-height:min(70vh,640px);height:auto;margin-inline:auto;object-fit:contain;border-radius:6px}
 .article figure{margin:28px 0;text-align:center}
 .article figure img{max-height:none}
 .article figcaption{margin-top:10px;color:var(--ink-faint);font-size:13px;line-height:1.6;text-align:center}
@@ -850,6 +850,7 @@ html:not(.js) .search-open,html:not(.js) .search-dialog{display:none}
 .article .code-copy{border:0;border-radius:5px;background:transparent;color:var(--ink-soft);padding:5px 9px;font:500 12px/1.3 var(--font);cursor:pointer}
 .article .code-copy:is(:where(html:not(.touch-input)) :hover,:active,:focus-visible){color:var(--gold-ink)}
 .article .code-copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.article pre:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .article pre{margin:26px 0;overflow:auto;max-width:100%;padding:16px 18px;background:var(--bg-soft);border:1px solid var(--line);border-radius:8px;line-height:1.65;tab-size:4}
 .article .article-code pre{margin:0;border:0;border-radius:0;background:transparent}
 .article pre code{display:block;min-width:max-content;background:none;padding:0;font-size:13px;line-height:inherit;white-space:pre}
@@ -871,8 +872,10 @@ html:not(.js) .search-open,html:not(.js) .search-dialog{display:none}
 .article-table{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;margin:28px 0;border:1px solid var(--line);border-radius:6px}
 .article-table:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .article table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.65;overflow-wrap:normal}
-.article th,.article td{min-width:7ch;padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.article th,.article td{min-width:12ch;padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.article .table-symbols{white-space:nowrap}
 .article th{background:var(--bg-soft);font-weight:630}
+.article :is(th,td) a{display:inline-block;word-break:keep-all}
 .article tbody tr:nth-child(even){background:var(--bg-soft)}
 .article tbody tr:last-child td{border-bottom:0}
 .article caption{padding:12px 16px;text-align:left;font-weight:600}
