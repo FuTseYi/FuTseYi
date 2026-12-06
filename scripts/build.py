@@ -23,7 +23,7 @@ from xml.sax.saxutils import escape as xml_escape
 import markdown
 from markdown.treeprocessors import Treeprocessor
 from post_metadata import post_tags, read_posts
-from site_metadata import canonical_page_url, load_site_metadata, render_social_metadata
+from site_metadata import canonical_page_url, load_site_metadata, render_homepage, render_social_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "posts"
@@ -87,9 +87,10 @@ def markdown_parser() -> markdown.Markdown:
     return parser
 
 
-def shared_layout() -> dict[str, str]:
+def shared_layout(home: str | None = None) -> dict[str, str]:
     """Read homepage-owned chrome and asset references once per build."""
-    home = (ROOT / "index.html").read_text(encoding="utf-8")
+    if home is None:
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
     header = re.search(r'<header class="site-header".*?</header>', home, re.S)[0]
     header = re.sub(r'(aria-label="[^"]*), back to top"', r'\1 homepage"', header)
     header = re.sub(r'href="#([^"]+)"', r'href="/#\1"', header)
@@ -225,6 +226,32 @@ def article_toc(tokens: list[dict]) -> tuple[str, str]:
     return sidebar, inline
 
 
+def linked_title(title: str) -> str:
+    return (f'<span class="link-label">{escape(title[:-2])}'
+            f'<span class="title-tail">{escape(title[-2:])}&nbsp;'
+            '<span class="link-arrow" aria-hidden="true"></span></span></span>')
+
+
+def render_recent_posts(homepage: str, posts: list[dict]) -> str:
+    entries = []
+    for post in posts[:6]:
+        day = date.fromisoformat(post["date"])
+        url = escape(post["url"], quote=True)
+        entries.append(
+            f'<article class="project-item"><time class="contribution-date" '
+            f'datetime="{day.isoformat()}">{day:%Y.%m.%d}</time>'
+            f'<div><h3><a href="{url}">{linked_title(post["title"])}</a></h3></div></article>'
+        )
+    content = '<div class="project-list" id="latest-posts">' + "".join(entries) + '</div>'
+    if len(posts) > 6 or not posts:
+        label = "View all articles" if posts else "Browse recent articles"
+        content += f'<a class="list-toggle" href="/blog/">{label} <span class="link-arrow" aria-hidden="true"></span></a>'
+    result, count = re.subn(r"<!-- LATEST-POSTS -->.*?<!-- /LATEST-POSTS -->", lambda _: content, homepage, flags=re.S)
+    if count != 1:
+        raise ValueError("index.html: expected one Latest Posts slot")
+    return result
+
+
 def main() -> None:
     # Validate article metadata before replacing generated pages.
     source_posts = read_posts(ROOT)
@@ -233,7 +260,9 @@ def main() -> None:
     OUTPUT.mkdir(parents=True)
     posts: list[dict] = []
     feed_items: list[tuple[dict, str, str]] = []
-    shared = shared_layout()
+    home = (ROOT / "index.html").read_text(encoding="utf-8")
+    homepage = render_homepage(home, SITE_METADATA)
+    shared = shared_layout(home)
     parser = markdown_parser()
     for position, (slug, meta, source) in enumerate(source_posts):
         page_url = canonical_page_url(SITE, Path("blog") / slug / "index.html")
@@ -282,7 +311,7 @@ def main() -> None:
             toc_entries.append(f'<a class="toc-level-2" href="#{month_id}">{month_name[int(month)]}</a>')
             for position, post in enumerate(month_posts):
                 anchor = f' id="{month_id}"' if position == 0 else ''
-                entries.append(f'<a class="blog-entry" id="post-{post["slug"]}" href="{escape(post["url"], quote=True)}"><time class="post-date"{anchor} datetime="{post["date"]}">{pretty_date(post["date"])}</time><h3><span class="link-label">{escape(post["title"][:-2])}<span class="title-tail">{escape(post["title"][-2:])}&nbsp;<span class="link-arrow" aria-hidden="true"></span></span></span></h3></a>')
+                entries.append(f'<a class="blog-entry" id="post-{post["slug"]}" href="{escape(post["url"], quote=True)}"><time class="post-date"{anchor} datetime="{post["date"]}">{pretty_date(post["date"])}</time><h3>{linked_title(post["title"])}</h3></a>')
         entries.append('</section>')
     tag_posts: dict[str, list[dict]] = {}
     for post in posts:
@@ -293,8 +322,8 @@ def main() -> None:
     sidebar = '<aside class="blog-sidebar"><h2>Tags</h2><a class="all-tags-link" href="/blog/tags/">View all<span class="link-arrow" aria-hidden="true"></span></a><ul>' + sidebar_tags + '</ul></aside>'
     archive_toc = '<nav class="page-toc archive-toc" aria-label="Archive by year and month"><span class="toc-title">ARCHIVE</span>' + ''.join(toc_entries) + '</nav>'
     search_icon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>'
-    search = '<dialog class="search-dialog" id="search-dialog" aria-label="Search articles"><div class="search-field">' + search_icon + '<input id="blog-search" type="search" placeholder="Search articles..." aria-label="Search articles" autocomplete="off" aria-controls="search-results"><button type="button" class="search-close" aria-label="Close search">×</button></div><div id="search-results" aria-live="polite"></div></dialog>'
-    index = search + '<div class="blog-layout"><h1 class="blog-title">Blog<span style="color:var(--accent)">.</span></h1><div class="blog-actions"><button type="button" class="search-open" aria-keyshortcuts="Control+K Meta+K" aria-label="Search articles">' + search_icon + '<span class="search-label">Search</span><kbd>⌘/Ctrl K</kbd></button><a class="blog-tags-mobile" href="/blog/tags/">All tags <span class="link-arrow" aria-hidden="true"></span></a></div>' + archive_toc + '<div class="blog-list">' + ("".join(entries) if entries else "<p>No posts yet.</p>") + '</div>' + sidebar + '</div>'
+    search = '<dialog class="search-dialog" id="search-dialog" tabindex="-1" aria-label="Search articles"><div class="search-field">' + search_icon + '<input id="blog-search" type="search" placeholder="Search articles..." aria-label="Search articles" autocomplete="off" aria-controls="search-results"><button type="button" class="search-close" aria-label="Close search">×</button></div><div id="search-results" aria-live="polite"></div></dialog>'
+    index = search + '<div class="blog-layout"><h1 class="blog-title">Blog<span style="color:var(--accent)">.</span></h1><div class="blog-actions"><button type="button" class="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Search articles">' + search_icon + '<span class="search-label">Search</span><kbd>⌘/Ctrl K</kbd></button><a class="blog-tags-mobile" href="/blog/tags/">All tags <span class="link-arrow" aria-hidden="true"></span></a></div>' + archive_toc + '<div class="blog-list">' + ("".join(entries) if entries else "<p>No posts yet.</p>") + '</div>' + sidebar + '</div>'
     (OUTPUT / "index.html").write_text(layout("Blog", "Notes on AI, engineering and open-source experiments", canonical_page_url(SITE, Path("blog/index.html")), index, shared=shared), encoding="utf-8")
     tag_groups = []
     for tag, matches in sorted_tags:
@@ -327,6 +356,9 @@ def main() -> None:
     urls = [canonical_page_url(SITE, page.relative_to(ROOT)) for page in pages]
     sitemap = '<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"<url><loc>{xml_escape(url)}</loc></url>\n" for url in urls) + "</urlset>\n"
     (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
+    site = ROOT / "_site"
+    site.mkdir(exist_ok=True)
+    (site / "index.html").write_text(render_recent_posts(homepage, posts), encoding="utf-8")
     print(f"Blog: generated {len(posts)} article(s)")
 
 if __name__ == "__main__":

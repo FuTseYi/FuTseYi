@@ -1,6 +1,5 @@
 """Read homepage-owned site data and render shared navigation/social metadata."""
 from __future__ import annotations
-import argparse
 import mimetypes
 import re
 from html import escape
@@ -204,26 +203,3 @@ def render_homepage(source_html: str, metadata: dict) -> str:
     if count != 1:
         raise ValueError("index.html: expected one homepage On This Page navigation")
     return source_html
-
-
-def update_homepage(root: Path) -> None:
-    metadata = load_site_metadata(root)
-    output = root / "_site" / "index.html"
-    if not output.is_file():
-        raise ValueError(f"{output}: missing copied homepage")
-    output.write_text(render_homepage(output.read_text(encoding="utf-8"), metadata), encoding="utf-8")
-    print("Generated homepage social metadata and On This Page navigation.")
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--update-homepage", action="store_true")
-    args = parser.parse_args()
-    if not args.update_homepage:
-        parser.error("choose --update-homepage")
-    update_homepage(Path(__file__).resolve().parents[1])
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
