@@ -7,7 +7,6 @@ on:
       - index.html
       - posts/**
       - scripts/blog_index.py
-      - scripts/post_metadata.py
       - scripts/site_metadata.py
       - scripts/sync_readme.py
   workflow_dispatch:
@@ -29,7 +28,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements.txt
       - name: Verify profile content generated from homepage
-        run: python -m unittest tests.test_sync_readme -v
+        run: python -m unittest tests.test_sync.SyncReadmeTests -v
       - name: Create short-lived profile token
         id: profile_token
         uses: actions/create-github-app-token@v2

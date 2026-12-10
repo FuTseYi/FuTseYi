@@ -142,7 +142,7 @@ def build(options=None, destination=None):
         candidate = Path(directory)
         staged = candidate / "site"
         summary = site_build.build(ROOT, staged, options or argparse.Namespace())
-        from scripts.site_verify import verify
+        from scripts.verify import verify_links as verify
         verify(staged)
         (staged / ".nojekyll").touch()
         with SERVING_LOCK:

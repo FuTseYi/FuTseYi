@@ -1,13 +1,20 @@
 """Personal-site content pipeline; preview.py owns serving and atomic publication."""
+import hashlib
 import re
 import shutil
 import subprocess
 import sys
-from .asset_urls import asset_versioner
-from .site_metadata import site_url
+from functools import cache
+from pathlib import Path
 
-SOURCE_FILES = ("contributions.json", "index.html", "robots.txt", "LICENSE", "LICENSE-CONTENT", "LICENSING.md", "PUBLISHED_README.md")
+if __package__:
+    from .site_metadata import site_url
+else:
+    from site_metadata import site_url
+
+SOURCE_FILES = ("contributions.json", "index.html", "robots.txt", "LICENSE", "LICENSE-CONTENT", "LICENSING.md")
 SOURCE_DIRS = ("posts",)  # Used by preview.py source-change watcher.
+ASSET_REFERENCE = re.compile(r'(href|src)="((?:\.\./|\./|/)?(assets/(?:css|js)/[^"?#]+))(?:\?[^"\s]*)?"')
 
 # Summarize routine build output; retain unrecognized messages.
 SUMMARY_RULES = (
@@ -15,6 +22,19 @@ SUMMARY_RULES = (
     (re.compile(r"^Verified (\d+) HTML pages", re.MULTILINE), r"\1 个页面检查通过 / pages verified"),
     (re.compile(r"^Rendered (\d+) public contribution repositories", re.MULTILINE), r"\1 个贡献仓库 / contribution repositories"),
 )
+
+
+def asset_versioner(root: Path):
+    """Content-address local CSS/JS URLs, reusing file digests within one pass."""
+    @cache
+    def digest(path: str) -> str:
+        return hashlib.sha256((root / path).read_bytes()).hexdigest()[:12]
+
+    def replace(match):
+        return f'{match[1]}="{match[2]}?v={digest(match[3])}"'
+
+    return lambda html: ASSET_REFERENCE.sub(replace, html)
+
 
 def summarize(log):
     """Condense build output into counts, returning those parts plus anything unrecognized."""
@@ -42,11 +62,11 @@ def assemble(root):
     log = run(root, "build.py")
     for name in ("robots.txt", "sitemap.xml", "rss.xml", "LICENSE", "LICENSE-CONTENT", "LICENSING.md"):
         shutil.copy2(root / name, site / name)
-    shutil.copy2(root / "PUBLISHED_README.md", site / "README.md")
+    shutil.copy2(root / "scripts/PUBLISHED_README.md", site / "README.md")
     signature = (root / "assets/images/profile/signature.svg").read_text(encoding="utf-8").strip()
     for name in ("assets", "blog"):
         shutil.copytree(root / name, site / name)
-    log += run(root, "sync_activity.py")
+    log += run(root, "contributions.py", "--render")
     origin = site_url(root)
     robots = site / "robots.txt"
     robot_rules = robots.read_text(encoding="utf-8").strip()

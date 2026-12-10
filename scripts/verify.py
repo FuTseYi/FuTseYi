@@ -1,25 +1,31 @@
 #!/usr/bin/env python3
-"""Verify generated static pages and local references before deployment."""
+"""Verify generated static pages, SEO contracts, and local references before deployment."""
 from __future__ import annotations
+
 import json
 import re
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 from xml.etree import ElementTree
-from asset_urls import asset_versioner
-from site_metadata import canonical_page_url, site_url
-from site_metadata import SOCIAL_REQUIRED_META, load_site_metadata
-from sync_activity import START as ACTIVITY_START, END as ACTIVITY_END, render as render_activity
+
+if __package__:
+    from .contributions import END as ACTIVITY_END, START as ACTIVITY_START, render as render_activity
+    from .site_build import asset_versioner
+    from .site_metadata import SOCIAL_REQUIRED_META, canonical_page_url, load_site_metadata, site_url
+else:
+    from contributions import END as ACTIVITY_END, START as ACTIVITY_START, render as render_activity
+    from site_build import asset_versioner
+    from site_metadata import SOCIAL_REQUIRED_META, canonical_page_url, load_site_metadata, site_url
 
 ROOT = Path(__file__).resolve().parents[1] / "_site"
-ORIGIN = site_url(ROOT.parent)
 
 
 class Page(HTMLParser):
-    def __init__(self):
+    def __init__(self, *, strict_ids: bool = False):
         super().__init__(convert_charrefs=True)
+        self.strict_ids = strict_ids
         self.ids: set[str] = set()
         self.links: list[str] = []
         self.meta: dict[str, str] = {}
@@ -38,6 +44,8 @@ class Page(HTMLParser):
         if tag == "link" and "alternate" in attrs.get("rel", "").split() and attrs.get("type") == "application/rss+xml":
             self.meta["rss"] = attrs.get("href", "")
         if attrs.get("id"):
+            if self.strict_ids and attrs["id"] in self.ids:
+                raise ValueError(f"Duplicate HTML id: {attrs['id']}")
             self.ids.add(attrs["id"])
         if tag == "meta":
             key = attrs.get("property") or attrs.get("name")
@@ -47,16 +55,14 @@ class Page(HTMLParser):
                     self.robots_directives.append(self.meta[key])
                 if key in ("og:image", "twitter:image") and self.meta[key]:
                     self.links.append(self.meta[key])
-        if tag in ("a", "link") and attrs.get("href"):
-            self.links.append(attrs["href"])
-        if tag in ("img", "source", "script") and attrs.get("src"):
-            self.links.append(attrs["src"])
+        for name in ("src", "href"):
+            if attrs.get(name):
+                self.links.append(attrs[name])
         if tag in ("img", "source") and attrs.get("srcset"):
             for candidate in attrs["srcset"].split(","):
-                src = candidate.strip().split()
-                if src:
-                    self.links.append(src[0])
-
+                parts = candidate.strip().split()
+                if parts:
+                    self.links.append(parts[0])
 
 
 class ArticleStructure(HTMLParser):
@@ -121,6 +127,43 @@ class ArticleStructure(HTMLParser):
                 break
 
 
+def verify_links(root: Path) -> int:
+    """Verify local resources, anchors, duplicate IDs, and HTTPS same-origin links."""
+    root = root.resolve()
+    origin = site_url(root)
+    host = urlsplit(origin).netloc
+    pages = {}
+    for path in root.rglob("*.html"):
+        parsed = Page(strict_ids=True)
+        parsed.feed(path.read_text(encoding="utf-8"))
+        pages[path] = parsed
+    if root / "index.html" not in pages:
+        raise ValueError("Build did not produce index.html")
+    for path, page in pages.items():
+        route = "/" + path.relative_to(root).as_posix()
+        for link in page.links:
+            input_url = urlsplit(link)
+            if input_url.scheme and input_url.scheme not in ("http", "https"):
+                if input_url.scheme in ("mailto", "tel", "data"):
+                    continue
+                raise ValueError(f"{route}: unsupported URL scheme: {link}")
+            url = urlsplit(urljoin(origin + route, link))
+            if url.netloc != host:
+                continue
+            if url.scheme != "https":
+                raise ValueError(f"{route}: non-HTTPS same-origin reference: {link}")
+            target = (root / unquote(url.path).lstrip("/")).resolve()
+            if not target.is_relative_to(root):
+                raise ValueError(f"{route}: path escapes artifact: {link}")
+            if target.is_dir() or url.path.endswith("/"):
+                target /= "index.html"
+            if not target.is_file():
+                raise ValueError(f"{route}: missing local resource: {link}")
+            if url.fragment and target in pages and unquote(url.fragment) not in pages[target].ids:
+                raise ValueError(f"{route}: missing anchor: {link}")
+    return len(pages)
+
+
 def check_page_identity(pages: dict[Path, Page], root: Path, origin: str) -> list[str]:
     """Check each published HTML page against its actual canonical route."""
     errors = []
@@ -138,6 +181,7 @@ def check_page_identity(pages: dict[Path, Page], root: Path, origin: str) -> lis
 
 
 def main():
+    origin = site_url(ROOT.parent)
     assert (ROOT / "index.html").is_file(), "Missing homepage"
     assert (ROOT / "blog/index.html").is_file(), "Missing Writing index"
     assert (ROOT / "blog/posts.json").is_file(), "Missing Writing feed"
@@ -148,7 +192,7 @@ def main():
     robot_lines = (ROOT / "robots.txt").read_text(encoding="utf-8").splitlines()
     sitemap_directives = [line.split(":", 1)[1].strip() for line in robot_lines
                           if re.match(r"(?i)^\s*sitemap\s*:", line)]
-    assert sitemap_directives == [ORIGIN + "/sitemap.xml"], "Expected exactly one correct robots sitemap directive"
+    assert sitemap_directives == [origin + "/sitemap.xml"], "Expected exactly one correct robots sitemap directive"
 
     version_assets = asset_versioner(ROOT)
     pages = {}
@@ -159,7 +203,7 @@ def main():
         parsed.feed(html)
         pages[file.resolve()] = parsed
 
-    errors = check_page_identity(pages, ROOT, ORIGIN)
+    errors = check_page_identity(pages, ROOT, origin)
     home_html = (ROOT / "index.html").read_text(encoding="utf-8")
     try:
         snapshot = json.loads((ROOT / "contributions.json").read_text(encoding="utf-8"))
@@ -178,7 +222,7 @@ def main():
 
     for file, parsed in pages.items():
         name = file.relative_to(ROOT)
-        if urljoin(ORIGIN + "/", parsed.meta.get("rss", "")) != ORIGIN + "/rss.xml":
+        if urljoin(origin + "/", parsed.meta.get("rss", "")) != origin + "/rss.xml":
             errors.append(f"{name}: missing RSS auto-discovery")
         for key in SOCIAL_REQUIRED_META:
             if not parsed.meta.get(key):
@@ -256,13 +300,13 @@ def main():
         errors.append("RSS feed is not RSS 2.0")
     if rss.findtext("./channel/title") != source_metadata["site_name"] + " · Blog" or rss.findtext("./channel/description") != source_metadata["description"]:
         errors.append("RSS channel metadata differs from homepage")
-    if rss.findtext("./channel/link") != ORIGIN + "/blog/":
+    if rss.findtext("./channel/link") != origin + "/blog/":
         errors.append("RSS channel link differs from the canonical blog URL")
     items = rss.findall("./channel/item")
     if len(items) != len(posts):
         errors.append("RSS item count does not match posts")
     for post, item in zip(posts, items):
-        url = ORIGIN + post["url"]
+        url = origin + post["url"]
         if item.findtext("link") != url or item.findtext("guid") != url:
             errors.append(f"RSS URL or GUID differs for {post['slug']}")
         if item.findtext("title") != post["title"] or parsedate_to_datetime(item.findtext("pubDate")).date().isoformat() != post["date"]:
@@ -280,7 +324,7 @@ def main():
     xml = ElementTree.parse(ROOT / "sitemap.xml")
     ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
     sitemap_urls = [loc.text for loc in xml.findall(f".//{ns}loc")]
-    expected_urls = {canonical_page_url(ORIGIN, file.relative_to(ROOT)) for file in pages}
+    expected_urls = {canonical_page_url(origin, file.relative_to(ROOT)) for file in pages}
     if set(sitemap_urls) != expected_urls or len(sitemap_urls) != len(expected_urls):
         errors.append("Sitemap does not match generated HTML pages")
 

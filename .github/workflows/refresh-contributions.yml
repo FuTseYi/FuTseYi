@@ -40,7 +40,7 @@ jobs:
       - name: Refresh lifetime public contributions
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python scripts/refresh_contributions.py
+        run: python scripts/contributions.py --refresh
       - name: Check for snapshot changes
         id: changes
         run: |

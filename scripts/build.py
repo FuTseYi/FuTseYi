@@ -22,7 +22,7 @@ from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape as xml_escape
 import markdown
 from markdown.treeprocessors import Treeprocessor
-from post_metadata import post_tags, read_posts
+from blog_index import post_tags, read_posts
 from site_metadata import canonical_page_url, load_site_metadata, render_homepage, render_social_metadata
 
 ROOT = Path(__file__).resolve().parents[1]

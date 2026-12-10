@@ -29,7 +29,10 @@ def check(page, name, width):
     assert page.locator("h1").count() == 1
     atmosphere = page.locator(".atmosphere")
     if atmosphere.count():
-        atmosphere.locator("canvas").wait_for(state="visible", timeout=5000)
+        canvases = atmosphere.locator("canvas")
+        assert canvases.count() == 2, "Atmosphere requires WebGL and ASCII canvases"
+        canvases.first.wait_for(state="visible", timeout=5000)
+        canvases.nth(1).wait_for(state="visible", timeout=5000)
         assert atmosphere.evaluate("(el) => el.classList.contains('is-ready')"), "WebGL atmosphere failed to render"
         assert atmosphere.evaluate("(el) => Math.abs(Number(getComputedStyle(el).opacity) - (document.documentElement.dataset.theme === 'dark' ? 0.68 : 1)) < 0.02"), "Atmosphere must match intended theme opacity"
         assert atmosphere.evaluate("(el) => getComputedStyle(el).pointerEvents === 'none'")
