@@ -1,5 +1,16 @@
 [
   {
+    "slug": "orca-deepseek-harness-acp",
+    "title": "Orca 接入 DeepSeek Harness：通过 ACP 复用账号认证",
+    "date": "2026-12-12",
+    "tags": [
+      "Orca",
+      "DeepSeek",
+      "ACP",
+      "Troubleshooting"
+    ]
+  },
+  {
     "slug": "github-readme-transparent-image-background",
     "title": "GitHub README 透明图片出现灰底的解决方法",
     "date": "2026-11-02",
