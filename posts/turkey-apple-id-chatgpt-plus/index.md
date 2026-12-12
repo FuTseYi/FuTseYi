@@ -4,602 +4,92 @@ date: 2026-05-16
 tags: Apple ID, ChatGPT, iCloud, Cross-Region
 ---
 
-最近重新折腾了一遍土耳其区 Apple ID，并成功完成：
+最近重新折腾了一遍土耳其区 Apple ID，从注册账号、买礼品卡充值，到在 iPhone 上直接内购订阅 ChatGPT Plus 全部走通了，顺便还把这个土区号拉进了国区 Apple 家庭，方便以后共享土区 iCloud。整套流程跑下来比预想的稳，把完整步骤和几个容易卡住的地方记一下。
 
-- 注册土耳其 Apple ID
-- 购买土区苹果礼品卡
-- 充值 Apple 余额
-- 通过 iPhone 成功订阅 ChatGPT Plus
-- **附：** 将土区账号加入中国区 Apple 家庭（以备后续共享土区的 iCloud 订阅）
+选土区主要图订阅便宜、礼品卡好买，而且 **ChatGPT 登录账号不需要跟着换土区**——只有付款用的 Apple ID 需要是土区，平时用自己原来的 GPT 账号登录就行。
 
-整个流程比想象中稳定很多，所以这里把完整过程整理成一篇教程。
+## 前期准备
 
-这篇文章主要适用于：
+- **一个没注册过 Apple ID 的新邮箱**：Gmail 或 Outlook 都可以。
+- **一个手机号**：国内手机号就能用。理论上没绑过 Apple ID 最稳，不过绑过的很多时候也能过，看运气。
+- **一份土耳其地址**：直接去 [土耳其地址生成器](https://1ktools.com/zh-cn/tools/developer/turkey-address-generator) 随机生成一份，后面填付款信息时会用到。
+- **一台 iPhone 或 iPad**：Mac 上虽然可以注册和登录账号，但 ChatGPT 的 App Store 内购必须在移动设备上完成支付。
 
-- 想低价订阅 GPT Plus 的用户
-- 想长期维护土区 Apple 生态的用户
-- 后期可能需要土区 iCloud / Apple One / Arcade 等订阅的用户
+## 1. 注册土耳其 Apple ID
 
-> 注意：本文仅记录个人实操过程与经验。
+用浏览器无痕模式打开 [Apple 账户官网](https://account.apple.com/)（挂不挂代理我测过都可以），点击“创建你的 Apple 账户”：
 
----
+- **国家/地区**：选土耳其
+- **姓名**：直接用地址生成器里的名字就行
+- **出生日期**：满 18 岁即可
+- **邮箱与手机号**：填准备好的新邮箱和国内手机号
 
-# 为什么选择土耳其区？
-
-相比国区、美区等地区：
-
-- 土耳其区订阅价格长期偏低
-- Apple 礼品卡获取方便
-- GPT Plus 可直接通过 App Store 内购
-- 后期还能扩展更多 Apple 服务
-
-而且：
-
-> GPT 登录账号不需要是土区账号。
-
-真正需要土区的，其实只是：
-
-- 用于支付的 Apple ID
-
-所以实际使用体验几乎没有影响。你可以继续保留注册好的 GPT 账号。
-
----
-
-# 前期准备
-
-开始之前，需要准备以下内容。
-
-## 一个全新的邮箱
-
-要求：
-
-- 没注册过 Apple ID
-- 推荐 Gmail / Outlook
-
----
-
-## 一个手机号
-
-最好：
-
-- 没绑定过 Apple ID
-
-但实际上：
-
-- 国内手机号也能正常注册
-- 即便绑定过 Apple ID，大多数情况下也能用
-
-属于“看运气”的部分。
-
----
-
-## 一份土耳其地址信息
-
-这里推荐直接使用在线生成器：
-
-<https://1ktools.com/zh-cn/tools/developer/turkey-address-generator>
-
-随机生成一份即可。
-
-后续：
-
-- 礼品卡购买
-- Apple 付款信息
-
-都可能会用到。
-
----
-
-## 一台 Apple 设备
-
-支持：
-
-- iPhone
-- iPad
-- Mac
-
-但这里有一个重点：
-
-> GPT 订阅的最终支付必须使用移动设备完成。
-
-也就是说：
-
-- Mac 可以注册
-- Mac 可以登录
-- 但不能完成 App Store 内购支付
-
-所以最终还是需要：
-
-- iPhone
-- 或 iPad
-
----
-
-# 注册土耳其 Apple ID
-
-## 打开 Apple 官网
-
-进入：
-
-<https://account.apple.com/>
-
-建议：
-
-- 使用浏览器无痕模式
-- 是否开启代理无所谓
-
-我测试：
-
-- 挂代理可以
-- 不挂也可以
-
----
-
-## 创建 Apple 账户
-
-进入后点击：
-
-> 创建你的 Apple 账户
-
-填写时注意：
-
-- 国家选择：土耳其
-- 姓名：可使用土耳其地址生成器里的名字
-- 出生日期：大于 18 岁即可
-- 邮箱：新邮箱
-- 手机号：国内手机号即可
-
----
-
-## 验证信息
-
-填写验证码后，正常情况下就能完成注册。
-
-这里会看到：
-
-- 国家和地区已经显示为土耳其
-
-但：
-
-> 这并不意味着 App Store 已经真正切换到土区。
-
-这是很多人容易踩坑的地方。
-
----
+过完邮箱和手机验证码就注册好了，页面上也能看到地区显示为土耳其。
 
 ![](assets/pasted-image-20260516114141.png)
 
----
+## 2. 真正把 App Store 切到土区（关键一步）
 
-# 真正切换 App Store 到土耳其区（关键步骤）
+很多人明明注册的是土区号，一登 App Store 还是自动跳回国区，就是因为商店地区没真正重置。最省心的办法是直接用地区跳转链接：
 
-很多人：
-
-- 明明注册的是土区账号
-- 结果登录 App Store 后又跳回中国区
-
-原因是：
-
-> App Store 地区并没有真正重置。
-
-这里推荐使用：
-
-## 使用 App Store 地区跳转链接（强烈推荐）
-
-| 地区   | 快捷跳转链接                                                                                     |
-| ---- | ------------------------------------------------------------------------------------------ |
-| 美国   | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143441&cc=us` |
-| 日本   | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143462&cc=jp` |
-| 韩国   | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143466&cc=kr` |
-| 香港   | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143463&cc=hk` |
+| 地区 | 快捷跳转链接 |
+| --- | --- |
+| 美国 | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143441&cc=us` |
+| 日本 | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143462&cc=jp` |
+| 韩国 | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143466&cc=kr` |
+| 香港 | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143463&cc=hk` |
 | 尼日利亚 | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143561&cc=ng` |
-| 土耳其  | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143480&cc=tr` |
-| 埃及   | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143516&cc=eg` |
-| 印度   | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143467&cc=in` |
-| 阿根廷  | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143505&cc=ar` |
+| 土耳其 | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143480&cc=tr` |
+| 埃及 | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143516&cc=eg` |
+| 印度 | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143467&cc=in` |
+| 阿根廷 | `itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143505&cc=ar` |
 
----
+操作顺序：
 
-## 退出当前 App Store 账号
+1. 打开手机的 **App Store → 右上角头像 → 退出登录**（只退 App Store，不用退系统 iCloud）。
+2. 把土区跳转链接复制到 Safari 打开：
+   ```text
+   itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143480&cc=tr
+   ```
+3. Safari 会拉起土区 App Store，此时直接登录刚注册好的土区账号。
 
-路径：
-
-> App Store → 头像 → 退出登录
-
-注意：
-
-- 这里只退出 App Store
-- 不需要退出 iCloud
-
----
-
-## 使用 Safari 打开土区跳转链接
-
-直接复制到 Safari：
-
-```text
-itms-apps://itunes.apple.com/WebObjects/MZStore.woa/wa/resetAndRedirect?dsf=143480&cc=tr
-```
-
-Safari 会自动跳转到：
-
-- 土耳其区 App Store
-
----
-
-## 直接登录刚注册的土区账号
-
-登录后检查：
-
-- App Store 地区是否为 Turkey（土耳其）
-
-确认无误后：
-
-> 说明土区 Apple ID 已真正注册成功。
-
----
+登录进去看到商店地区已经是 Turkey（土耳其），这个号才算真正就位。
 
 ![](assets/img_1646.png)
 
----
+## 3. 买土区礼品卡并充值
 
-# 购买土耳其 Apple 礼品卡
+充值建议走正规虚拟卡平台，比如 [Oyunfor](https://www.oyunfor.com/) 或 [SEAGM](https://www.seagm.com/)。我不建议去二手平台买，来源不明容易踩灰产黑卡，后面封号更麻烦；平时只要别碰黑卡、不频繁切区、不搞异常退款，靠礼品卡充值的账号用下来都比较稳。
 
-接下来需要给账号充值。
-
-这里推荐两种方式：
-
-## 方案一：正规虚拟卡平台（推荐）
-
-推荐：
-
-- <https://www.oyunfor.com/>
-- <https://www.seagm.com/>
-
-其中：
-
-- SEAGM 支持支付宝
-- 对国内用户更方便
-
-所以我这里直接使用 SEAGM。
-
----
-
-## 方案二：国内二手平台
-
-比如：
-
-- 小黄鱼
-- 其他电商平台
-
-不太推荐。
-
-原因：
-
-- 来源不稳定
-- 容易涉及灰产卡
-- 有一定封号风险
-
----
-
-# 购买礼品卡并充值
-
-## 使用支持支付宝的 SEAGM 购买礼品卡
-
-建议：
-
-- 网站语言切换中文
-- 货币切换人民币
-
-这样可以直接：
-
-- 支付宝扫码付款
-
----
+我用的是 SEAGM，把网站语言切中文、货币切人民币后可以直接支付宝扫码付款。
 
 ![](assets/pasted-image-20260516141519.png)
 
----
-
-## 获取礼品卡代码
-
-付款完成后：
-
-> 我的卡密 → 显示卡片
-
-即可看到兑换码。
-
----
+付完款进 **我的卡密 → 显示卡片** 复制兑换码：
 
 ![](assets/pasted-image-20260516141701.png)
 
----
-
-## App Store 兑换礼品卡
-
-路径：
-
-> App Store → 头像 → 最底部 → 兑换礼品卡或代码
-
-输入礼品卡代码即可。
-
-充值成功后：
-
-- Apple 余额会显示对应里拉金额
-
----
+回到手机 **App Store → 头像 → 最底部“兑换礼品卡或代码”**，把码输进去，账户余额里就会显示对应的里拉金额。
 
 ![](assets/pasted-image-20260516142528.png)
 
----
+## 4. 订阅 ChatGPT Plus（不用提前选 None）
 
-# 关于付款信息：不需要提前选择 None
+网上不少教程会让人注册完账号就先去改付款方式、找 `None` 选项，但实际折腾时经常根本没有 `None`，或者填完地址也保存不了，白白卡半天。
 
-这里需要特别说明一个很多教程都会提到的问题。
+我的实操经验是**完全不用提前动付款方式**：注册完账号、切好土区、充完礼品卡之后，直接打开 ChatGPT App，进 **设置 → Upgrade → Subscribe** 订阅就行。点订阅时系统会自动弹出付款信息页，不用绑卡也不用找 `None`，把前面生成的土耳其地址填进去确认，就会直接走 Apple ID 余额扣款。
 
-网上不少教程会说：
-
-> 注册完土区 Apple ID 后，需要先去添加付款信息，并且付款方式选择 None。
-
-但实际操作中，经常会遇到：
-
-- 找不到 None 选项
-- 无法选择 None
-- 页面要求补充付款信息
-- 填完后仍然无法保存
-
-其实这一步完全可以不用提前处理。
-
-我的实际流程是：
-
-> 不需要注册完 Apple ID 后马上去设置付款方式，也不需要纠结有没有 None。
-
-只需要先完成：
-
-- 土区 Apple ID 注册
-- App Store 切换到土耳其区
-- 礼品卡充值
-
-然后直接打开 ChatGPT App 订阅 Plus。
-
-当你点击订阅时，系统会自动弹出付款信息填写页面。
-
-这时候不需要选择 None，只需要简单填写土耳其地址信息即可。
-
-地址可以继续使用前面生成的土耳其地址。
-
-填写完成后，系统会直接从 Apple ID 余额中扣款完成订阅。
-
----
-
-# 订阅 ChatGPT Plus
-
-充值完成后：
-
-直接打开 ChatGPT App。
-
-然后：
-
-> 设置 → Upgrade → Subscribe
-
-即可完成订阅。
-
-如果系统弹出付款信息页面：
-
-- 不需要选择 None
-- 不需要绑定银行卡
-- 只需要填写土耳其地址信息
-- 确认后会优先使用 Apple ID 余额扣款
-
----
-
-这里需要再次强调：
-
-> GPT 登录账号不需要是土区账号。
-
-真正需要土区的：
-
-只是支付 Apple ID。
-
----
-
-我这里之前已经订阅过 Plus，所以用 Pro 做演示。
-
----
+我这个号之前已经订过 Plus，截图里用 Pro 界面示意：
 
 ![](assets/pasted-image-20260516142849.png)
 
----
+## 附：把土区号拉进国区 Apple 家庭
 
-# 将土区账号加入中国区 Apple 家庭（附加功能）
+这一步跟共享 ChatGPT Plus 没关系，主要是为了以后共享土区的 iCloud+、Apple One、Apple Music 等订阅。
 
-这一部分：
+直接用普通方式邀请跨区账号会被拦下来，提示不能把其他地区账号加入家庭。实测下面两种方式都能绕过去，更推荐 **iMessage**：
 
-## 和 GPT Plus 共享无关
-
-这里真正的意义是：
-
-> 后续可以共享土区 iCloud / Apple One 等订阅服务。
-
----
-
-## 方案：将土区账号加入中国区 Apple 家庭
-
-正常邀请会提示：
-
-> 不能将其他地区账号加入家庭。
-
-所以这里推荐两个稳定方法。
-
----
-
-## 方法一：隔空投送邀请
-
-在中国区家庭管理员设备上：
-
-进入：
-
-> 设置 → Apple ID → 家人共享
-
-然后：
-
-- 点击右上角添加账号
-- 选择【邀请他人】
-- 使用【隔空投送】
-
----
-
-此时：
-
-另一台登录土区账号的设备：
-
-开启：
-
-> 允许任何人隔空投送
-
-两台设备靠近后：
-
-- 会自动弹出邀请
-
-按提示操作即可。
-
----
-
-## 方法二：iMessage 邀请（更稳定）
-
-步骤基本一样。
-
-区别是：
-
-在邀请方式中选择：
-
-> 信息（iMessage）
-
-然后：
-
-- 输入土区 Apple ID 邮箱
-
-即可发送邀请。
-
----
-
-这个方法实际上更稳定。
-
-因为：
-
-- 隔空投送偶尔失败
-- iMessage 成功率更高
-
----
+- **隔空投送邀请**：在国区家庭管理员设备上进 **设置 → Apple ID → 家人共享 → 添加账号 → 邀请他人 → 隔空投送**，另一台登着土区号的设备开“允许任何人隔空投送”，靠近弹窗接受即可。
+- **iMessage 邀请（更稳）**：同样进邀请他人，方式选 **信息（iMessage）**，输入土区 Apple ID 邮箱发过去。隔空投送偶尔会抽风失败，iMessage 成功率高很多。
 
 ![](assets/pasted-image-20260516143205.png)
-
----
-
-# 最后总结
-
-至此，你已经完成了：
-
-- 土耳其 Apple ID 注册
-- App Store 真正切换土区
-- 土区礼品卡购买
-- Apple 余额充值
-- GPT Plus 订阅
-- 土区账号加入中国区家庭
-
-整个流程目前依然稳定可用。
-
-如果你后续还准备：
-
-- 开通土区 iCloud+
-- Apple One
-- Apple Music
-- Arcade
-
-那么提前维护一个长期稳定的土区 Apple ID，其实非常值得。
-
----
-
-# 常见问题 FAQ
-
-## 必须使用代理吗？
-
-不必须。
-
-我测试：
-
-- 开代理可以
-- 不开也能注册
-
----
-
-## 为什么 Mac 无法支付？
-
-因为 GPT Plus 的 App Store 内购：
-
-目前只能通过移动端完成。
-
----
-
-## GPT 账号必须是土区吗？
-
-不需要。
-
-土区只负责：
-
-- Apple 支付
-
-GPT 账号本身没有限制。
-
----
-
-## 注册完土区 Apple ID 后，必须先添加付款方式并选择 None 吗？
-
-不需要。
-
-很多教程会要求提前设置付款方式，并选择 None。
-
-但实际操作中：
-
-- None 经常不出现
-- 可能无法保存
-- 容易卡在付款信息页面
-
-更简单的做法是：
-
-> 注册完成后不用管付款方式，直接充值礼品卡，然后去 ChatGPT App 订阅。
-
-订阅时系统会自动弹出付款信息填写页面。
-
-这时候只需要填写土耳其地址信息即可，不需要选择 None，也不需要绑定银行卡。
-
----
-
-## 家庭共享是共享 GPT Plus 吗？
-
-不是。
-
-这里只是：
-
-- Apple 家庭共享
-
-主要用于后续：
-
-- iCloud+
-- Apple One
-- Apple Music 等服务共享。
-
----
-
-## 土区 Apple ID 会封号吗？
-
-只要：
-
-- 不使用来路不明的黑卡
-- 不频繁切换地区
-- 不进行异常退款
-- 长期稳定使用
-
-一般都比较稳定。
-
-本文使用的是礼品卡充值方式，相对也更加安全。

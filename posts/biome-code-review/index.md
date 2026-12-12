@@ -4,31 +4,31 @@ date: 2025-06-07
 tags: Biome, Code Quality, Tooling
 ---
 
-> Biome 检测到多个 `.astro` 和 `.svelte` 文件的格式问题，主要是 **代码缩进和换行不一致**。Biome 会尝试自动修复这些问题，但你需要手动确认或调整配置。
+折腾 Astro 博客项目时跑了一遍 Biome，结果扫出一堆 `.astro` 和 `.svelte` 文件的缩进和换行不一致。顺手把平时处理格式检查、自动修复和常用配置记在这里，方便后面直接翻。
 
-# **解决方案**
+## 自动修复格式
 
-## **自动修复格式问题**
-
-运行以下命令，让 Biome 自动修复所有格式问题：
+先把能自动修的格式问题直接改掉：
 
 ```bash
 biome format ./src --write
 ```
 
-这会直接修改文件，使其符合 Biome 的默认规则。
+如果本地不想全局装 Biome，直接用 `npx` 跑也行：
 
-------
+```bash
+npx @biomejs/biome format --write ./src
+```
 
-## **手动检查差异**
+## 查看具体差异
 
-如果自动修复后仍有问题，可以对比 Biome 的期望格式和当前文件的差异：
+跑完自动格式化之后如果还有警告或报错，用 `check` 看具体哪一行不符合规则：
 
 ```bash
 biome check ./src
 ```
 
-Biome 会显示哪些行需要调整，例如：
+输出会直接标出差异，`-` 是当前写法，`+` 是 Biome 期望的格式：
 
 ```bash
 × Formatter would have printed the following content:
@@ -36,11 +36,9 @@ Biome 会显示哪些行需要调整，例如：
   2 │ + import·{·Icon·}·from·"astro-icon/components";
 ```
 
-`-` 表示当前代码，`+` 表示 Biome 期望的格式。
+## 调整 `biome.json` 规则与忽略文件
 
-## **调整 Biome 配置（可选）**
-
-如果默认规则不符合你的需求，可以在 `biome.json` 中修改配置：
+默认规则不顺手的话，在项目根目录的 `biome.json` 里按需改缩进、行宽或关闭个别检查项：
 
 ```json
 {
@@ -53,22 +51,14 @@ Biome 会显示哪些行需要调整，例如：
     "rules": {
       "recommended": true,
       "correctness": {
-        "noUnusedVariables": "off"  // 关闭未使用变量的检查
+        "noUnusedVariables": "off"
       }
     }
   }
 }
 ```
 
-然后重新运行检查：
-
-```bash
-biome check ./src
-```
-
-## **忽略特定文件或规则**
-
-如果某些文件不需要格式化，可以在 `biome.json` 中添加 `ignore`：
+不想让 Biome 动的文件直接放进 `files.ignore`：
 
 ```json
 {
@@ -81,10 +71,4 @@ biome check ./src
 }
 ```
 
-## **使用 `npx` 临时运行**
-
-如果不想全局安装，可以用 `npx` 直接运行：
-
-```bash
-npx @biomejs/biome format --write ./src
-```
+改完配置再跑一遍 `biome check ./src` 确认通过即可。

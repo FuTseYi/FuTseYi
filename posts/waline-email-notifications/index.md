@@ -4,144 +4,74 @@ date: 2025-10-12
 tags: Waline, Email, iCloud, Gmail
 ---
 
-# 使用 Waline 实现 iCloud 和 Gmail 邮件通知的完整配置教程
-
-Waline 是一款轻量级且高度可定制的评论系统，自带邮件通知功能可以有效提升用户互动体验。本文将分享如何配置 Apple 的 iCloud 邮箱和 Google 的 Gmail 邮箱，实现可靠且专业的邮件通知。
+给博客配完 Waline 评论之后，顺手把邮件通知也接上了，这样有人留言或回复时不用老去后台翻。我分别试过 iCloud 和 Gmail 两种发信方案，环境变量都在 Vercel 里改完重新部署就行，把具体参数和几个避坑点记一下。
 
 ![2025-10-12_21-48-58.png](assets/20251012214915497.jpg)
 
-***
-
-## 环境准备
-
-- 已完成 Waline 评论系统搭建
-- 具备 iCloud 邮箱账号
-- 具备 Gmail 邮箱账号
-- 有能力修改项目环境变量并重新部署 (在 Vercel 中配置)
 ![2025-10-12_21-46-08.png](assets/20251012214611993.jpg)
 
-***
+## iCloud 邮箱配置
 
-## iCloud 邮箱邮件通知配置
+| 参数 | 示例 | 说明 |
+| --- | --- | --- |
+| `SMTP_HOST` | `smtp.mail.me.com` | iCloud SMTP 服务器 |
+| `SMTP_PORT` | `587` | 使用 587 端口（STARTTLS） |
+| `SMTP_SECURE` | `false` | 587 端口必须填 `false` |
+| `SMTP_USER` | `user@example.com` | iCloud 邮箱地址 |
+| `SMTP_PASS` | 应用专用密码 | 不能填 Apple ID 登录密码 |
+| `SITE_NAME` | 你的网站名称 | 邮件里显示的站点名 |
+| `SITE_URL` | `https://你的站点域名.com` | 邮件里的站点链接 |
+| `AUTHOR_EMAIL` | `user@example.com` | 接收新评论通知的博主邮箱 |
+| `SENDER_NAME` | 博客通知 | 发件人显示名称 |
+| `SENDER_EMAIL` | `user@example.com` | 发件人地址 |
 
-### iCloud SMTP 配置参数
+`SMTP_PASS` 必须用 Apple 的**应用专用密码**：登录 [Apple ID 账户页面](https://appleid.apple.com/)（需已开启双重认证），生成一个专门给 Waline 用的密码填进去。
 
-| 参数           | 示例                    | 说明                          |
-| ------------ | --------------------- | --------------------------- |
-| SMTP_HOST    | smtp.mail.me.com      | iCloud SMTP 服务器地址           |
-| SMTP_PORT    | 587                   | 使用现代标准 587 端口（STARTTLS）     |
-| SMTP_SECURE  | false                 | 587 端口需设为 false，使用 STARTTLS |
-| SMTP_USER    | user@example.com | iCloud 邮箱地址                 |
-| SMTP_PASS    | 应用专用密码                | 非邮箱登录密码，需生成应用专用密码           |
-| SITE_NAME    | 你的网站名称                | 网站名称，用于邮件内容显示               |
-| SITE_URL     | https://你的站点域名.com    | 网站网址，用于邮件内容链接               |
-| AUTHOR_EMAIL | user@example.com | 博主邮箱，接收新评论通知                |
-| SENDER_NAME  | 博客通知                  | 自定义邮件发件人名称                  |
-| SENDER_EMAIL | user@example.com | 自定义邮件发件地址                   |
-
-> **注意**：iCloud 需要使用 “应用专用密码” 代替登录密码，确保 SMTP 认证成功。
-
-### 应用专用密码获取方式
-
-- 访问 Apple's [Apple ID 账户页面](https://appleid.apple.com/)
-- 开启两步验证或双因素认证
-- 生成新的应用专用密码，复制用于 `SMTP_PASS`
 ![](assets/20251012213948306.jpg)
 
-### 重要说明
+这里最容易踩的坑是端口和 `SMTP_SECURE` 配反：587 端口走的是 STARTTLS，**一定要把 `SMTP_SECURE` 设为 `false`**，否则会报 `wrong version number`；465 端口虽然对应 `SMTP_SECURE=true`，但在部分云平台上容易连接超时，直接用 587 省心很多。
 
-- `SMTP_SECURE` 需设置为 `false`，因为 587 端口使用 STARTTLS，非直接 SSL 连接。
-- 使用 465 端口时，需要设置 `SMTP_SECURE=true`，但会导致部分云平台连接失败。
+## Gmail 邮箱配置
 
-***
+Waline 底层用 Nodemailer，配 Gmail 可以直接指定 `SMTP_SERVICE=Gmail`，省掉手填 host 和端口：
 
-## Gmail 邮箱邮件通知配置
+| 参数 | 示例 | 说明 |
+| --- | --- | --- |
+| `SMTP_SERVICE` | `Gmail` | 直接调用 Nodemailer 内置配置 |
+| `SMTP_USER` | `user@example.com` | Gmail 邮箱地址 |
+| `SMTP_PASS` | 应用专用密码 | 需在 Google 账户里单独生成 |
+| `SITE_NAME` | 网站名称 | 邮件里显示的站点名 |
+| `SITE_URL` | `https://你的站点域名.com` | 邮件里的站点链接 |
+| `AUTHOR_EMAIL` | `user@example.com` | 接收新评论通知的博主邮箱 |
 
-### Gmail SMTP 配置参数
+同样在开启两步验证后，到 Google 的 [应用专用密码页面](https://myaccount.google.com/apppasswords) 生成一串密码填进 `SMTP_PASS`。
 
-| 参数           | 示例                   | 说明                  |
-| ------------ | -------------------- | ------------------- |
-| SMTP_SERVICE | Gmail                | 使用 Nodemailer 支持的服务 |
-| SMTP_USER    | user@example.com | Gmail 邮箱地址          |
-| SMTP_PASS    | 应用专用密码               | Gmail 应用专用密码，需要另行生成 |
-| SITE_NAME    | 网站名称                 | 网站名称，用于邮件内容显示       |
-| SITE_URL     | https://你的站点域名.com   | 网站网址，用于邮件内容链接       |
-| AUTHOR_EMAIL | user@example.com | 博主邮箱，接收新评论通知        |
-
-### 应用专用密码获取方式
-
-- 登录 Google 账户，进入 [应用专用密码页面](https://myaccount.google.com/apppasswords)
-- 为你的 Waline 服务生成应用专用密码
-- 将生成的密码填入 `SMTP_PASS`
 ![2025-10-12_21-43-49.png](assets/20251012214354595.jpg)
 
-### Gmail 配置要点
-
-- 推荐通过环境变量指定 `SMTP_SERVICE=Gmail`，简化配置
-- 确保开启 Gmail “允许安全性较低的应用”或启用两步验证并使用应用专用密码
-
-***
-
-## Waline 环境变量配置示例
+## 环境变量参考
 
 ```bash
-
-# iCloud 配置（使用587端口）
-
+# iCloud（587 端口 + STARTTLS）
 SMTP_HOST=smtp.mail.me.com
-
 SMTP_PORT=587
-
 SMTP_SECURE=false
-
 SMTP_USER=user@example.com
-
 SMTP_PASS=你的应用专用密码
-
 SITE_NAME=MyBlog
-
 SITE_URL=https://myblog.com
-
 AUTHOR_EMAIL=user@example.com
-
 SENDER_NAME=MyBlog通知
-
 SENDER_EMAIL=user@example.com
 
-  
-
-# Gmail 配置
-
+# Gmail
 SMTP_SERVICE=Gmail
-
 SMTP_USER=user@example.com
-
 SMTP_PASS=你的Gmail应用专用密码
-
 SITE_NAME=MyBlog
-
 SITE_URL=https://myblog.com
-
 AUTHOR_EMAIL=user@example.com
-
 ```
 
-***
+## 部署验证
 
-## 部署与验证
-
-1. 设置环境变量后，在项目平台（如 Vercel）重新部署应用。
-2. 使用非博主邮箱发表评论，验证是否能成功发送邮件通知。
-3. 检查收件箱及垃圾邮件，确认邮件是否到达。
-4. 如邮件被误判为垃圾邮件，加入白名单。
-
-***
-
-## 常见问题与解决方案
-
-| 问题                               | 解决方案                                               |
-| -------------------------------- | -------------------------------------------------- |
-| SMTP 连接报错 `wrong version number` | 关闭 SSL 开启 STARTTLS，即设置 `SMTP_SECURE=false` 和端口 587 |
-| 邮件发送成功但收不到邮件                     | 检查垃圾邮件箱，添加发件人至白名单                                  |
-| 认证失败                             | 使用正确的应用专用密码替换登录密码                                  |
-| 465 端口连接超时                       | 改用 587 端口并关闭直接 SSL (SMTP_SECURE=false)             |
+在 Vercel 填完环境变量后记得手动 **Redeploy** 一次才会生效。测试时用**非博主邮箱**去文章底下留一条评论，看博主邮箱有没有收到提醒；如果发信日志正常但收件箱看不到，去垃圾邮件里捞一下加白名单即可。

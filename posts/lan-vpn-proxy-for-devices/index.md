@@ -4,158 +4,109 @@ date: 2025-07-10
 tags: Network, Proxy, Jetson
 ---
 
-> **Jetson 等设备不会自动继承主机的代理规则**
+Jetson 这类开发板默认不会继承同一局域网下 Windows 主机的代理规则，装包、拉代码或者连外网服务都很麻烦。直接把主机的代理端口开放给局域网、再给 Jetson 配好指向，就能共用同一套代理。
 
-# ​**​主机端代理设置​**​
+## 主机端代理设置
 
-首先确保主机已搭建代理服务（如 v2ray 等），并记录代理服务器的 IP 地址和端口号。例如：
+先在 Windows 主机查一下当前的局域网 IP（注意 DHCP 环境下可能会变）：
 
 ```bash
-#查看本地主机ip(不是固定的)
 ipconfig
-#IPv4 地址 
 ```
 
-- 主机 IP：`192.168.3.68
-- 代理端口：`10809`（HTTP）或 `10808`（SOCKS5）
+记录主机的 IPv4 地址和代理端口，比如我这边是：
 
-## **检查代理端口是否监听（Windows 主机）​**​
+- 主机 IP：`192.168.3.68`
+- 代理端口：`10809`（HTTP）或 `10808`（SOCKS5）
 
-在 ​**​Windows PowerShell​**​ 中运行以下命令：
+### 确认代理允许局域网访问
 
-```bash
+在 PowerShell 里查端口监听情况：
+
+```powershell
 netstat -ano | findstr "10809"
 ```
 
-- 如果输出中包含 `0.0.0.0:10809` 或 `192.168.3.68:10809`，说明代理服务正在运行并监听局域网。
-- 如果只有 `127.0.0.1:10809`，说明代理仅限本地访问，需修改代理配置。
+如果输出里是 `0.0.0.0:10809` 或 `192.168.3.68:10809`，说明已经对局域网开放；如果只有 `127.0.0.1:10809`，说明只监听本机，需要改代理配置：
 
-## ​**​ 修改代理配置以允许局域网访问​**​
-
-根据你的代理软件（如 Clash、Shadowsocks、v2ray 等）：
-
-1. ​**​打开代理软件的配置文件​**​（通常是 `.yaml` 或 `.json` 文件）。
-2. 找到监听地址（`bind-address` 或 `listen`），将其改为：
-
-```bash
-# 允许所有 IP 访问
-listen: 0.0.0.0:10809 
-```
-
-或者
-
-```bash
-# 仅允许局域网访问
-listen: 192.168.3.68:10809
-```
-
-这里我使用的 v2ray 代理,可以直接在设置中参数设置中允许局域网连接
+- 手动改配置文件的话，把 `bind-address` 或 `listen` 改成 `0.0.0.0:10809`（或只绑局域网地址 `192.168.3.68:10809`）。
+- 我用的是 v2ray 代理，直接在“参数设置”里打开允许局域网连接，然后重启代理服务即可。
 
 ![2025-07-08_20-29-09.png](assets/20250708202937664.png)
 
-3. 重启代理服务。
+### 用防火墙只放行 Jetson 的 IP
 
-## 安全设置
+端口对局域网敞开后，可以在 Windows 防火墙里限制只放行 Jetson 的 IP（假设为 `192.168.3.170`）访问 `10808` 和 `10809`。以管理员权限打开 PowerShell 执行：
 
-- ​**​限制访问 IP​**​：
-		在路由器或主机防火墙中，仅允许 Jetson 的 IP（如 `192.168.3.170）访问 `10808/10809` 端口。
-- 在管理员终端输入
-
-```bash
-# 允许 Jetson (192.168.3.170) 访问 HTTP 代理端口 10809 
-New-NetFirewallRule -DisplayName "Allow_Jetson_HTTP" -Direction Inbound -LocalPort 10809 -Protocol TCP -RemoteAddress 192.168.3.170 -Action Allow 
-# 允许 Jetson 访问 SOCKS5 代理端口 10808 
+```powershell
+# 允许 Jetson (192.168.3.170) 访问 HTTP 代理端口 10809
+New-NetFirewallRule -DisplayName "Allow_Jetson_HTTP" -Direction Inbound -LocalPort 10809 -Protocol TCP -RemoteAddress 192.168.3.170 -Action Allow
+# 允许 Jetson 访问 SOCKS5 代理端口 10808
 New-NetFirewallRule -DisplayName "Allow_Jetson_SOCKS5" -Direction Inbound -LocalPort 10808 -Protocol TCP -RemoteAddress 192.168.3.170 -Action Allow
 ```
 
-- 验证规则
+检查规则有没有建好：
 
-```bash
-`# 查看已创建的规则 
-Get-NetFirewallRule -DisplayName "Allow_Jetson_*" | Format-Table DisplayName,Enabled,Action,Direction,RemoteAddress`
+```powershell
+Get-NetFirewallRule -DisplayName "Allow_Jetson_*" | Format-Table DisplayName,Enabled,Action,Direction,RemoteAddress
 ```
 
-- 应输出
+正常会输出：
 
-```bash
+```text
 DisplayName        Enabled Action Direction RemoteAddress
 -----------        ------- ------ --------- -------------
 Allow_Jetson_SOCKS5   True Allow  Inbound   192.168.3.170
 Allow_Jetson_HTTP     True Allow  Inbound   192.168.3.170
 ```
 
-- 完成设置后，只有 Jetson 设备能使用你的代理，其他 IP 访问会被拒绝，安全性大幅提升！
+## Jetson 端代理配置
 
----
+### 1. 系统全局配置
 
-# **​Jetson 端设备配置​**​
+- **图形界面**：进 Ubuntu 的“设置 → 网络 → 网络代理”，切到“手动”，把 HTTP/HTTPS 代理填成 `192.168.3.68:10809`。这种方式只管浏览器等桌面程序，终端不会跟着走。
+- **全局环境变量**：想让 `apt`、`curl` 等终端命令统一走代理，用管理员权限编辑 `/etc/environment`，加上：
 
-## ​**​系统级代理设置​**​
-
-1. ​**​图形界面设置​**​
-
-		- 进入 Ubuntu 的“设置” → “网络” → “网络代理”，选择“手动”模式。
-		- 填写主机的代理 IP 和端口（如 HTTP/HTTPS 代理均设为 `192.168.3.68:10809`），保存并应用。
-		- *注意*：此方法仅影响图形界面应用（如浏览器），终端仍需单独配置。
-2. ​**​全局环境变量配置​**​
-
-		- 编辑 `/etc/environment` 文件，添加以下内容（需管理员权限）：
-
-``` bash
-http_proxy="http://192.168.3.68:10809" 
-https_proxy="http://192.168.3.68:10809" 
+```bash
+http_proxy="http://192.168.3.68:10809"
+https_proxy="http://192.168.3.68:10809"
 no_proxy="localhost,127.0.0.1"
 ```
 
-```bash 
-source /etc/environment
-# 执行或重启生效。
-```
+光执行 `source /etc/environment` 有时候不会同步到所有已打开的会话，改完直接重启一次 Jetson 最省事。
 
-*适用场景*：所有用户和终端命令（如 `apt`、`curl`）均通过代理。
+### 2. 终端临时代理与 Git 代理
 
-> **代理环境变量虽然已写入 `/etc/environment`，但并未被当前 Shell 会话加载**
-> 所以建议重启 Jetson 设备,这会强制重新加载所有系统环境变量（包括 `/etc/environment` 中的代理配置）
-
-## ​**​终端临时代理（仅当前会话有效）​**​
-
-在终端中临时设置代理:
+不想改全局，只在当前终端会话生效：
 
 ```bash
-export http_proxy=http://192.168.3.68:10809 
+export http_proxy=http://192.168.3.68:10809
 export https_proxy=http://192.168.3.68:10809
 ```
 
-配置 HTTP 代理:
+单独给 Git 配代理和取消代理：
 
 ```bash
 git config --global http.proxy http://192.168.3.68:10809
 git config --global https.proxy http://192.168.3.68:10809
-```
 
-取消代理配置:
-
-```bash
+# 取消代理
 git config --global --unset http.proxy
 git config --global --unset https.proxy
 ```
 
-# 测试代理效果
+## 验证是否生效
 
-- 在 Jetson 终端上测试输入
+在 Jetson 终端显式指定代理测一下连通性，返回 `HTTP/2 200` 就说明主机端口通了：
 
 ```bash
 curl -x http://192.168.3.68:10809 -I https://www.google.com
 ```
 
-如果返回 `HTTP/2 200`，说明代理已生效
-
-- 测试无显示代理的 curl
+再不加 `-x` 直接测全局环境变量有没有生效：
 
 ```bash
-	curl -v http://www.google.com
+curl -v http://www.google.com
 ```
 
-​**​预期结果​**​：
-
-显示代理连接日志（如 `Connecting to 192.168.3.68:10809…`）
+输出里能看到 `Connecting to 192.168.3.68:10809...` 就说明终端已经自动走上主机代理了。
