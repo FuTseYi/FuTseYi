@@ -108,9 +108,9 @@ wget http://fishros.com/install -O fishros && . fishros
 
 [方达极客社区](https://gitclone.com/)
 
-[Title Unavailable \| Site Unreachable](https://github.hscsec.cn)
+[github.hscsec.cn](https://github.hscsec.cn)
 
-[Title Unavailable \| Site Unreachable](https://git.homegu.com)
+[git.homegu.com](https://git.homegu.com)
 
 [GitHub 加速下载 - 在线工具](https://github.ur1.fun/)
 

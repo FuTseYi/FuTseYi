@@ -149,7 +149,7 @@ vscode 官网：[https://code.visualstudio.com/](https://code.visualstudio.com/)
 
 	【文档生成器】写注释和文档时非常好用
 
-	默认的使用方法为：在==代码文件头==或者==自定义函数==上方的位置输入：/ ** 然后 enter 键,则会自动生成相应的注释
+	默认的使用方法为：在**代码文件头**或者**自定义函数**上方的位置输入：`/**` 然后按 Enter 键，就会自动生成相应的注释
 
 	自定义代码格式可以通过：File–>Preference–>Settings–>Extensions–>Doxygen Documentation Generator Settings 设置相应的格式
 

@@ -8,7 +8,7 @@ tags: Jetson Orin Nano, Edge AI, Development
 
 # 换源
 
-## **验证架构和源兼容性​**​
+## 验证架构和源兼容性
 
 - 检查系统架构：
 

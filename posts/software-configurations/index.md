@@ -26,14 +26,14 @@ tags: Windows, Software, Setup
 | Permute            | 转码软件              | $14.99 买断        | 又一个 ffmpeg 改套壳，与 Downie 打包买有优惠   | AppStore                               |
 | AdGuard for Safari | 浏览器广告拦截           | 基础功能免费           | 网页广告屏蔽大师                         | AppStore                               |
 | YouTube Dubbing    | Chrome 插件网页视频实时翻译 | 限量免费，￥569/年,按量付费 | 支持很多外语,但目前还不支持你关心的那些网站           | Chrome 商店                              |
-| LRTimelapse        | 延时摄影后期            | C$ 192.71 买断     | 不懂                               | [](https://lrtimelapse.com/)           |
+| LRTimelapse        | 延时摄影后期            | C$ 192.71 买断     | 不懂                               | [官网](https://lrtimelapse.com/)         |
 | ScreenFlow 10      | 录屏 + 录音 + 录像 + 剪辑 | $169.99 买断       | 网课达人                             | AppStore                               |
 | 自动操作               | 自动化工作流            | 免费               | 脚本小子（图形版）                        | 系统内置                                   |
-| 贝锐向日葵              | 远程桌面              | 基础功能免费           | RustDesk 不香吗                     | [](<https://www.oray.com/>)            |
+| 贝锐向日葵              | 远程桌面              | 基础功能免费           | RustDesk 不香吗                     | [官网](https://www.oray.com/)            |
 | Final Cut Pro      | 剪辑软件              | $299.99 买断       | 买之前最好问问自己，剪多少条视频能回本              | AppStore                               |
 | 剪映                 | 剪辑软件              | 基础功能免费           | 上手剪辑很简单                          | AppStore                               |
-| Tickets            | 键盘音效              | 免费               | 压力不会消失，但可以转移（给同事）                | [](https://github.com/yingDev/Tickeys) |
-| 像素蛋糕               | 修图                | 按量付费             | 说是摄影棚里常用                         | [](https://www.pixcakeai.com/)         |
+| Tickets            | 键盘音效              | 免费               | 压力不会消失，但可以转移（给同事）                | [GitHub](https://github.com/yingDev/Tickeys) |
+| 像素蛋糕               | 修图                | 按量付费             | 说是摄影棚里常用                         | [官网](https://www.pixcakeai.com/)       |
 | 1Password          | 密码管理器             | $2.99 起/月        | 内置的密钥管理软件不好用吗                    | AppStore                               |
 
 ## Windows
@@ -96,8 +96,9 @@ tags: Windows, Software, Setup
 
 # 插件工具
 
-| 浏览器插件 | B2Y | 🖥️/🍏/🐧/🤖 | YouTube 同步显示 Bilibili 弹幕 | [Github地址](https://github.com/ahaduoduoduo/bilibili-youtube-danmaku.git)<br>[谷歌商店插件](https://chromewebstore.google.com/detail/b2y-youtube-%E5%90%8C%E6%AD%A5%E6%98%BE%E7%A4%BA-bilibili/dmkbhbnbpfijhgpnfahfioedledohfja) |
+| 分类 | 名称 | 平台 | 说明 | 下载 |
 | :---: | --- | ------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 浏览器插件 | B2Y | 🖥️/🍏/🐧/🤖 | YouTube 同步显示 Bilibili 弹幕 | [Github地址](https://github.com/ahaduoduoduo/bilibili-youtube-danmaku.git)<br>[谷歌商店插件](https://chromewebstore.google.com/detail/b2y-youtube-%E5%90%8C%E6%AD%A5%E6%98%BE%E7%A4%BA-bilibili/dmkbhbnbpfijhgpnfahfioedledohfja) |
 
 # 命令行工具
 

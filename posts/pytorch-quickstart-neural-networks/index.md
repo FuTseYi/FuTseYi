@@ -596,7 +596,7 @@ for data in dataloader:
 
 > 注意点:
 >
-> `torch.flatten(imgs)`，它**直接把所有图片合成了一个一维向量**，丢掉了 batch 信息。模型只能输出 `torch.Size([10])
+> `torch.flatten(imgs)`，它**直接把所有图片合成了一个一维向量**，丢掉了 batch 信息。模型只能输出 `torch.Size([10])`
 >
 > `nn.Flatten()`，只展平单张图片，**不会丢失 batch**，所以每一张图片都能独立得到 10 维预测，输出就是 `torch.Size([64,10])`
 
