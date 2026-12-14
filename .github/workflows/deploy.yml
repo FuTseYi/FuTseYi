@@ -3,7 +3,7 @@ name: Build and publish static site
 on:
   push:
     branches: [main]
-    paths-ignore: [README.md, AGENTS.md, docs/**]
+    paths-ignore: [README.md, docs/**]
   workflow_dispatch:
 
 permissions:

@@ -12,7 +12,7 @@ if __package__:
 else:
     from site_metadata import site_url
 
-SOURCE_FILES = ("contributions.json", "index.html", "robots.txt", "LICENSE", "LICENSE-CONTENT", "LICENSING.md")
+SOURCE_FILES = ("contributions.json", "index.html", "robots.txt", "LICENSE", "LICENSE-CONTENT", "LICENSING.md", "PUBLISHED_README.md")
 SOURCE_DIRS = ("posts",)  # Used by preview.py source-change watcher.
 ASSET_REFERENCE = re.compile(r'(href|src)="((?:\.\./|\./|/)?(assets/(?:css|js)/[^"?#]+))(?:\?[^"\s]*)?"')
 
@@ -62,7 +62,7 @@ def assemble(root):
     log = run(root, "build.py")
     for name in ("robots.txt", "sitemap.xml", "rss.xml", "LICENSE", "LICENSE-CONTENT", "LICENSING.md"):
         shutil.copy2(root / name, site / name)
-    shutil.copy2(root / "scripts/PUBLISHED_README.md", site / "README.md")
+    shutil.copy2(root / "PUBLISHED_README.md", site / "README.md")
     signature = (root / "assets/images/profile/signature.svg").read_text(encoding="utf-8").strip()
     for name in ("assets", "blog"):
         shutil.copytree(root / name, site / name)
