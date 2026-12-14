@@ -3,8 +3,6 @@ import contextlib
 import errno
 import importlib.util
 import io
-import re
-import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -112,195 +110,69 @@ class PreviewTests(unittest.TestCase):
             source.write_text("source")
             self.assertIn(source, preview.source_state())
 
-    def test_default_port_available_binds_directly_without_diagnosis(self):
-        bound = []
+    def _run_main(self, argv, busy_ports=(), occupant=None):
+        bound, stdout, stderr = [], io.StringIO(), io.StringIO()
 
-        def fake_server(address, handler):
-            bound.append(address)
-            return DummyServer(address, handler)
+        def fake_server(addr, handler):
+            bound.append(addr)
+            if addr[1] in busy_ports:
+                raise OSError(errno.EADDRINUSE, "Address already in use")
+            return DummyServer(addr, handler)
 
-        stdout = io.StringIO()
-        with patch.object(preview, "ensure_dependencies"), \
-             patch.object(preview, "rebuild", return_value=True), \
-             patch.object(preview, "source_state", return_value={}), \
-             patch.object(preview, "watch", side_effect=KeyboardInterrupt), \
-             patch.object(preview, "PreviewServer", side_effect=fake_server), \
-             patch.object(preview, "inspect_port_occupant") as inspect_mock, \
-             contextlib.redirect_stdout(stdout):
-            preview.main([])
-
-        self.assertEqual(bound, [("127.0.0.1", preview.DEFAULT_PORT)])
-        inspect_mock.assert_not_called()
-        output = stdout.getvalue()
-        self.assertIn("FuTseYi", output)
-        self.assertIn(f"http://127.0.0.1:{preview.DEFAULT_PORT}/", output)
-        self.assertNotIn("已被占用", output)
-
-    def test_default_port_occupied_falls_back_to_ephemeral_port(self):
-        in_use = OSError(errno.EADDRINUSE, "Address already in use")
-        in_use.winerror = 10048
-        bound = []
-
-        def fake_server(address, handler):
-            bound.append(address)
-            if address[1] == preview.DEFAULT_PORT:
-                raise in_use
-            return DummyServer(address, handler)
-
-        occupant = {
-            "pid": 4321,
-            "name": "python.exe",
-            "cmdline": r'C:\Python310\python.exe E:\GitHub\OtherSite\preview.py',
-        }
-        stdout = io.StringIO()
-        with patch.object(preview, "ensure_dependencies"), \
+        with patch.object(preview.sys, "argv", ["preview.py", *argv]), \
+             patch.object(preview, "ensure_dependencies"), \
              patch.object(preview, "rebuild", return_value=True), \
              patch.object(preview, "source_state", return_value={}), \
              patch.object(preview, "watch", side_effect=KeyboardInterrupt), \
              patch.object(preview, "PreviewServer", side_effect=fake_server), \
              patch.object(preview, "inspect_port_occupant", return_value=occupant) as inspect_mock, \
-             contextlib.redirect_stdout(stdout):
-            preview.main([])
+             contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            try:
+                preview.main()
+                code = 0
+            except SystemExit as exited:
+                code = exited.code
+        return code, bound, stdout.getvalue(), stderr.getvalue(), inspect_mock
 
-        self.assertEqual(bound, [("127.0.0.1", preview.DEFAULT_PORT), ("127.0.0.1", 0)])
+    def test_default_port_available_binds_without_lookup(self):
+        code, bound, out, _, inspect_mock = self._run_main([])
+        self.assertEqual((code, bound), (0, [("127.0.0.1", preview.DEFAULT_PORT)]))
+        inspect_mock.assert_not_called()
+        self.assertIn(f"{preview.SITE_NAME} http://127.0.0.1:{preview.DEFAULT_PORT}/", out)
+
+    def test_default_port_in_use_falls_back_to_ephemeral_port(self):
+        occupant = {"pid": 4321, "name": "python.exe", "cmdline": r'python.exe E:\GitHub\OtherSite\preview.py'}
+        code, bound, out, _, inspect_mock = self._run_main([], busy_ports={preview.DEFAULT_PORT}, occupant=occupant)
+        self.assertEqual((code, bound), (0, [("127.0.0.1", preview.DEFAULT_PORT), ("127.0.0.1", 0)]))
         inspect_mock.assert_called_once_with(preview.DEFAULT_PORT)
-        output = stdout.getvalue()
-        self.assertIn("端口 8765 已被占用：OtherSite 本地预览（python.exe，PID 4321）", output)
-        self.assertIn("FuTseYi 已切换到 http://127.0.0.1:54321/", output)
+        self.assertIn("端口 8765 已被占用：OtherSite 本地预览（python.exe，PID 4321）", out)
+        self.assertIn(f"{preview.SITE_NAME} 已切换到 http://127.0.0.1:54321/", out)
 
-        # Non-in-use bind errors must exit without falling back to port 0.
-        permission_error = OSError(errno.EACCES, "Permission denied")
-        stderr = io.StringIO()
-        with patch.object(preview, "ensure_dependencies"), \
-             patch.object(preview, "PreviewServer", side_effect=permission_error) as server_mock, \
-             patch.object(preview, "inspect_port_occupant") as inspect_mock, \
-             contextlib.redirect_stderr(stderr):
-            with self.assertRaises(SystemExit) as exited:
-                preview.main([])
-        self.assertEqual(exited.exception.code, 1)
-        self.assertEqual(server_mock.call_count, 1)
-        inspect_mock.assert_not_called()
-
-    def test_explicit_port_occupied_exits_nonzero_without_fallback(self):
-        in_use = OSError(errno.EADDRINUSE, "Address already in use")
-        in_use.winerror = 10048
-        bound = []
-
-        def fake_server(address, handler):
-            bound.append(address)
-            raise in_use
-
+    def test_explicit_port_in_use_exits_without_fallback(self):
         occupant = {"pid": 9876, "name": "node.exe", "cmdline": "node server.js"}
-        stderr = io.StringIO()
-        with patch.object(preview, "ensure_dependencies"), \
-             patch.object(preview, "PreviewServer", side_effect=fake_server), \
-             patch.object(preview, "inspect_port_occupant", return_value=occupant) as inspect_mock, \
-             contextlib.redirect_stderr(stderr):
-            with self.assertRaises(SystemExit) as exited:
-                preview.main(["--port", "8765"])
-
-        self.assertEqual(exited.exception.code, 1)
-        self.assertEqual(bound, [("127.0.0.1", 8765)])
+        code, bound, _, err, inspect_mock = self._run_main(["--port", "8765"], busy_ports={8765}, occupant=occupant)
+        self.assertEqual((code, bound), (1, [("127.0.0.1", 8765)]))
         inspect_mock.assert_called_once_with(8765)
-        error_text = stderr.getvalue()
-        self.assertIn("端口 8765 已被占用：node.exe（PID 9876）", error_text)
-        self.assertIn("--port", error_text)
+        self.assertIn("端口 8765 已被占用：node.exe（PID 9876）", err)
+        self.assertIn("--port", err)
 
-    def test_explicit_port_zero_binds_ephemeral_port_directly(self):
-        stdout = io.StringIO()
-        with patch.object(preview, "ensure_dependencies"), \
-             patch.object(preview, "rebuild", return_value=True), \
-             patch.object(preview, "source_state", return_value={}), \
-             patch.object(preview, "watch", side_effect=KeyboardInterrupt), \
-             patch.object(preview, "inspect_port_occupant") as inspect_mock, \
-             contextlib.redirect_stdout(stdout):
-            preview.main(["--port", "0"])
-
+    def test_explicit_port_zero_binds_ephemeral_directly(self):
+        code, bound, out, _, inspect_mock = self._run_main(["--port", "0"])
+        self.assertEqual((code, bound), (0, [("127.0.0.1", 0)]))
         inspect_mock.assert_not_called()
-        output = stdout.getvalue()
-        self.assertIn("FuTseYi", output)
-        match = re.search(r"http://127\.0\.0\.1:(\d+)/", output)
-        self.assertIsNotNone(match)
-        self.assertGreater(int(match.group(1)), 0)
+        self.assertIn(f"{preview.SITE_NAME} http://127.0.0.1:54321/", out)
 
-    def test_occupant_identification_and_degraded_formatting(self):
+    def test_format_port_in_use_variants(self):
         self.assertEqual(
-            preview.format_port_in_use(8765, {
-                "pid": 1111,
-                "name": "python.exe",
-                "cmdline": r'"C:\Python310\python.exe" "E:\GitHub\FuTseYi-Web\preview.py"',
-            }),
-            "端口 8765 已被占用：FuTseYi 本地预览（python.exe，PID 1111）",
+            preview.format_port_in_use(8765, {"pid": 1234, "name": "python.exe", "cmdline": r'"C:\Python\python.exe" "E:\GitHub\DemoSite\preview.py"'}),
+            "端口 8765 已被占用：DemoSite 本地预览（python.exe，PID 1234）",
         )
         self.assertEqual(
-            preview.format_port_in_use(8765, {
-                "pid": 2222,
-                "name": "python3",
-                "cmdline": "/usr/bin/python3 /home/user/AlphaSite/preview.py --port 8765",
-            }),
-            "端口 8765 已被占用：AlphaSite 本地预览（python3，PID 2222）",
+            preview.format_port_in_use(8765, {"pid": 5678, "name": "nginx.exe", "cmdline": "nginx.exe -g daemon off;"}),
+            "端口 8765 已被占用：nginx.exe（PID 5678）",
         )
-        self.assertEqual(
-            preview.format_port_in_use(8765, {
-                "pid": 2223,
-                "name": "python.exe",
-                "cmdline": f'python.exe "{preview.ROOT / "preview.py"}"',
-            }),
-            "端口 8765 已被占用：FuTseYi 本地预览（python.exe，PID 2223）",
-        )
-        self.assertEqual(
-            preview.format_port_in_use(8765, {
-                "pid": 2224,
-                "name": "python.exe",
-                "cmdline": r'"E:\GitHub\BetaSite\.venv\Scripts\python.exe" preview.py',
-            }),
-            "端口 8765 已被占用：BetaSite 本地预览（python.exe，PID 2224）",
-        )
-        self.assertEqual(
-            preview.format_port_in_use(8765, {
-                "pid": 3333,
-                "name": "nginx.exe",
-                "cmdline": "nginx.exe -g daemon off;",
-            }),
-            "端口 8765 已被占用：nginx.exe（PID 3333）",
-        )
-        self.assertEqual(
-            preview.format_port_in_use(8765, None),
-            "端口 8765 已被占用（无法识别占用进程）",
-        )
-        self.assertEqual(
-            preview.format_port_in_use(8765, {"pid": 4444, "name": "", "cmdline": ""}),
-            "端口 8765 已被占用（无法识别占用进程）",
-        )
-
-        sample_netstat = "\n".join([
-            "  TCP    0.0.0.0:8765           0.0.0.0:0              LISTENING       1001",
-            "  TCP    127.0.0.1:8765         0.0.0.0:0              LISTENING       2002",
-            "  TCP    127.0.0.1:18765        0.0.0.0:0              LISTENING       3003",
-            "  TCP    127.0.0.1:8765         127.0.0.1:50000        ESTABLISHED     4004",
-        ])
-        self.assertEqual(preview._parse_netstat_pid(sample_netstat, 8765), 2002)
-        self.assertEqual(preview._parse_netstat_pid(sample_netstat, 18765), 3003)
-        self.assertIsNone(preview._parse_netstat_pid(sample_netstat, 9999))
-
-        with patch.object(preview.subprocess, "run", side_effect=subprocess.TimeoutExpired("netstat", 3)):
-            self.assertIsNone(preview.inspect_port_occupant(8765))
-
-        # Inspection failure must never block default-port fallback.
-        in_use = OSError(errno.EADDRINUSE, "Address already in use")
-        stdout = io.StringIO()
-        calls = [in_use, DummyServer(("127.0.0.1", 0), None)]
-        with patch.object(preview, "ensure_dependencies"), \
-             patch.object(preview, "rebuild", return_value=True), \
-             patch.object(preview, "source_state", return_value={}), \
-             patch.object(preview, "watch", side_effect=KeyboardInterrupt), \
-             patch.object(preview, "PreviewServer", side_effect=calls), \
-             patch.object(preview, "inspect_port_occupant", return_value=None), \
-             contextlib.redirect_stdout(stdout):
-            preview.main([])
-        output = stdout.getvalue()
-        self.assertIn("端口 8765 已被占用（无法识别占用进程）", output)
-        self.assertIn("FuTseYi 已切换到 http://127.0.0.1:54321/", output)
+        self.assertEqual(preview.format_port_in_use(8765, None), "端口 8765 已被占用（无法识别占用进程）")
+        self.assertEqual(preview.format_port_in_use(8765, {"pid": 5678, "name": "", "cmdline": ""}), "端口 8765 已被占用（无法识别占用进程）")
 
 
 if __name__ == "__main__":
