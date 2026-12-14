@@ -18,7 +18,7 @@ from threading import Event, RLock, Thread
 import time
 import unicodedata
 
-from scripts import site_build
+from scripts import build as site_builder
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "_site"
@@ -146,7 +146,7 @@ def build(options=None, destination=None):
     with tempfile.TemporaryDirectory(prefix=".preview-", dir=destination.parent) as directory:
         candidate = Path(directory)
         staged = candidate / "site"
-        summary = site_build.build(ROOT, staged, options or argparse.Namespace())
+        summary = site_builder.build(ROOT, staged, options or argparse.Namespace())
         from scripts.verify import verify_links as verify
         verify(staged)
         (staged / ".nojekyll").touch()
@@ -166,8 +166,8 @@ def build(options=None, destination=None):
 
 
 def source_state():
-    files = [ROOT / name for name in ("preview.py", "requirements.txt", *site_build.SOURCE_FILES)]
-    for folder in ("assets", "scripts", *site_build.SOURCE_DIRS):
+    files = [ROOT / name for name in ("preview.py", "requirements.txt", *site_builder.SOURCE_FILES)]
+    for folder in ("assets", "scripts", *site_builder.SOURCE_DIRS):
         files.extend((ROOT / folder).rglob("*"))
     state = {}
     for path in files:
@@ -339,8 +339,8 @@ def main():
     parser.add_argument("--port", type=int, default=None)
     parser.add_argument("--build-only", action="store_true", help="Build and verify without starting a server")
     parser.add_argument("--output", type=Path, default=SITE, help="Build destination (build-only)")
-    if hasattr(site_build, "configure_parser"):
-        site_build.configure_parser(parser)
+    if hasattr(site_builder, "configure_parser"):
+        site_builder.configure_parser(parser)
     parser.add_argument(CHECK_FLAG, action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.check_dependencies:

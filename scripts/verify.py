@@ -12,11 +12,11 @@ from xml.etree import ElementTree
 
 if __package__:
     from .contributions import END as ACTIVITY_END, START as ACTIVITY_START, render as render_activity
-    from .site_build import asset_versioner
+    from .build import asset_versioner
     from .site_metadata import SOCIAL_REQUIRED_META, canonical_page_url, load_site_metadata, site_url
 else:
     from contributions import END as ACTIVITY_END, START as ACTIVITY_START, render as render_activity
-    from site_build import asset_versioner
+    from build import asset_versioner
     from site_metadata import SOCIAL_REQUIRED_META, canonical_page_url, load_site_metadata, site_url
 
 ROOT = Path(__file__).resolve().parents[1] / "_site"

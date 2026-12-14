@@ -11,7 +11,6 @@ from unittest.mock import patch
 
 import build
 from blog_index import ROOT, build_index, check_index, get_post, post_slug, post_tags, write_index
-from scripts import site_build
 from site_metadata import site_url
 
 
@@ -105,14 +104,14 @@ class BuildPipelineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "renamed-private-website"
             root.mkdir()
-            for name in site_build.SOURCE_FILES:
+            for name in build.SOURCE_FILES:
                 shutil.copy2(ROOT / name, root / name)
             for name in ("posts", "assets", "scripts"):
                 shutil.copytree(ROOT / name, root / name)
             home = root / "index.html"
             home.write_text(home.read_text(encoding="utf-8").replace(
                 'href="' + site_url(root) + '/"', 'href="https://portable.example.org/"', 1), encoding="utf-8")
-            site_build.assemble(root)
+            build.assemble(root)
             site = root / "_site"
             for name in ("LICENSE", "LICENSE-CONTENT", "LICENSING.md", "README.md"):
                 self.assertTrue((site / name).is_file(), name)
