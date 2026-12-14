@@ -1,4 +1,4 @@
-"""Chromium and WebKit smoke tests for core site flows."""
+"""Chromium and WebKit smoke tests for core site flows, Swup metadata/TOC, atmosphere, search, and scroll."""
 import json
 import re
 from functools import partial
@@ -28,6 +28,14 @@ def check_article(page, base_url, slug, width):
     assert page.locator("article.article").count() == 1
     assert page.locator("h1").count() == 1
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2"), f"Overflow at {width}px"
+    atmosphere = page.locator(".atmosphere")
+    if atmosphere.count():
+        canvases = atmosphere.locator("canvas")
+        assert canvases.count() == 2, "Atmosphere requires WebGL and ASCII canvases"
+        canvases.first.wait_for(state="visible", timeout=5000)
+        canvases.nth(1).wait_for(state="visible", timeout=5000)
+        assert atmosphere.evaluate("(el) => el.classList.contains('is-ready')"), "Atmosphere failed to render"
+        assert atmosphere.evaluate("(el) => getComputedStyle(el).pointerEvents === 'none'")
     code = page.locator(".article-code")
     if code.count():
         assert code.first.locator("button.code-copy").count() == 1
@@ -47,6 +55,8 @@ def check_navigation_and_theme(page, base_url, width, article_slug):
     page.goto(f"{base_url}/")
     assert page.locator("h1").count() == 1
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 2")
+    canonical = page.locator('link[rel="canonical"]')
+    origin = canonical.get_attribute("href").rstrip("/")
 
     theme = page.locator(".theme-control")
     assert theme.is_visible()
@@ -56,32 +66,81 @@ def check_navigation_and_theme(page, base_url, width, article_slug):
     assert selected != initial
     assert page.evaluate("localStorage.getItem('site-theme')") == selected
 
-    page.evaluate("window.__header = document.querySelector('#site-header')")
+    page.evaluate("""() => {
+        window.__header = document.querySelector('#site-header');
+        window.__canvas = document.querySelector('.atmosphere canvas');
+        window.__scrollHistory = [];
+        window.addEventListener('scroll', () => window.__scrollHistory.push(window.scrollY), {passive: true});
+    }""")
+
+    # Homepage brand click scrolls smoothly back to top without replacing chrome.
+    page.evaluate("window.scrollTo({top: 700, behavior: 'instant'})")
+    assert page.evaluate("window.scrollY > 100")
+    page.locator("#site-header .brand").click()
+    page.wait_for_function("window.scrollY < 2")
+    assert page.evaluate("document.querySelector('#site-header') === window.__header")
+    if page.evaluate("!matchMedia('(prefers-reduced-motion: reduce)').matches"):
+        assert page.evaluate("(window.__scrollHistory || []).some(y => y > 15 && y < 600)"), \
+            "Homepage brand click must scroll smoothly"
+
+    def check_route(path, toc, article=False):
+        page.wait_for_url(base_url + path)
+        expect(page.locator(f"#main {toc}")).to_be_attached()
+        expect(page.locator(".page-toc")).to_have_count(1)
+        page.wait_for_function(
+            "article => document.querySelectorAll('.reading-progress').length === Number(article)",
+            arg=article,
+        )
+        expect(canonical).to_have_attribute("href", origin + path)
+        expect(page.locator('meta[property="og:url"]')).to_have_attribute("content", origin + path)
+        assert page.locator('meta[property="og:type"]').get_attribute("content") == ("article" if article else "website")
+        assert page.locator('meta[name="twitter:title"]').get_attribute("content") == page.locator('meta[property="og:title"]').get_attribute("content")
+        assert (page.locator('meta[property="article:tag"]').count() > 0) == article
+        assert page.locator("#site-header").count() == 1
+        assert page.locator(".atmosphere").count() <= 1
+        assert page.evaluate("""() => Boolean(window.Swup) &&
+            document.querySelector('#site-header') === window.__header &&
+            document.querySelector('.atmosphere canvas') === window.__canvas
+        """)
+
     if width <= 860:
         toggle = page.locator(".nav-toggle")
         toggle.click()
         assert toggle.get_attribute("aria-expanded") == "true"
         page.keyboard.press("Escape")
         assert toggle.get_attribute("aria-expanded") == "false"
-        toggle.click()
 
+    # Cross-page navigation resets scroll immediately without smooth animation and restores scrollBehavior.
+    page.evaluate("window.scrollTo({top: 700, behavior: 'instant'})")
+    page.wait_for_function("window.scrollY > 100")
+    page.evaluate("window.__scrollHistory = []")
+    if width <= 860:
+        page.locator(".nav-toggle").click()
     page.locator("#primary-navigation a[href='/blog/']").click()
-    page.wait_for_url("**/blog/")
+    check_route("/blog/", ".archive-toc")
     page.locator(".blog-entry").first.wait_for()
-    assert page.evaluate("Boolean(window.Swup) && document.querySelector('#site-header') === window.__header")
+    page.wait_for_function("window.scrollY < 2")
+    assert page.evaluate("!window.__scrollHistory.some(y => y > 15 && y < 600)"), \
+        "Cross-page navigation must not animate scroll position"
+    page.wait_for_function("""() => {
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        return !document.documentElement.classList.contains('is-navigating') &&
+            getComputedStyle(document.documentElement).scrollBehavior === (reduced ? 'auto' : 'smooth');
+    }""")
 
     article_path = f"/blog/{article_slug}/"
     page.locator(f'a[href="{article_path}"]').first.click()
-    page.wait_for_url(f"**{article_path}")
+    check_route(article_path, ".article-toc", article=True)
     expect(page.locator("article.article")).to_be_visible()
-    assert page.evaluate("document.querySelector('#site-header') === window.__header")
 
     page.go_back()
-    page.wait_for_url("**/blog/")
-    page.locator(".blog-entry").first.wait_for()
-    page.go_back()
-    page.wait_for_url(f"{base_url}/")
-    page.locator("main h1").wait_for()
+    check_route("/blog/", ".archive-toc")
+    page.go_forward()
+    check_route(article_path, ".article-toc", article=True)
+    page.locator('.back-link[href="/blog/"]').click()
+    check_route("/blog/", ".archive-toc")
+    page.locator("#site-header .brand").click()
+    check_route("/", ".page-toc")
 
 
 def check_contributions(page, base_url):
@@ -94,8 +153,12 @@ def check_contributions(page, base_url):
     assert page.locator("#contribution-list .project-item:not([hidden])").count() == 3
     toggle.click()
     assert page.locator("#contribution-list .project-item:not([hidden])").count() > 3
-    while toggle.get_attribute("data-has-more") == "true":
+    for _ in range(len(entries)):
+        if toggle.get_attribute("data-has-more") != "true":
+            break
         toggle.click()
+    else:
+        raise AssertionError(f"Contribution list did not finish expanding within {len(entries)} clicks")
     assert page.locator("#contribution-list .project-item:not([hidden])").count() == len(entries)
     toggle.click()
     assert page.locator("#contribution-list .project-item:not([hidden])").count() == 3
@@ -108,15 +171,20 @@ def check_search(page, base_url):
     page.goto(f"{base_url}/blog/")
     page.locator(".search-open").click()
     dialog = page.locator("#search-dialog")
-    assert dialog.evaluate("(el) => el.open")
     search = page.locator("#blog-search")
+    assert dialog.evaluate("(el) => el.open")
+    assert search.evaluate("(el) => document.activeElement === el")
+    assert not page.locator("#search-results").is_visible()
     search.fill(" ".join(terms))
     result = page.locator(f'#search-results a[href="{post["url"]}"]')
     expect(result).to_be_visible(timeout=15000)
     page.keyboard.press("Escape")
     assert not dialog.evaluate("(el) => el.open")
+    page.wait_for_function("document.querySelector('#blog-search').value === ''")
+    assert not page.locator("#search-results").is_visible()
     page.keyboard.press("Control+k")
     assert dialog.evaluate("(el) => el.open")
+    assert search.evaluate("(el) => document.activeElement === el")
     dialog.locator(".search-close").click()
     assert not dialog.evaluate("(el) => el.open")
 
@@ -159,8 +227,13 @@ def main():
             chromium = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
             try:
                 run_browser_suite(chromium, base_url, articles, "Chromium")
-                with chromium.new_context(viewport={"width": 1280, "height": 850}, permissions=["clipboard-read", "clipboard-write"]) as context:
+                with chromium.new_context(
+                    viewport={"width": 1280, "height": 850},
+                    reduced_motion="no-preference",
+                    permissions=["clipboard-read", "clipboard-write"],
+                ) as context:
                     page = context.new_page()
+                    check_navigation_and_theme(page, base_url, 1280, code_slug)
                     check_contributions(page, base_url)
                     check_rss(page, base_url)
                     page.goto(f"{base_url}/blog/{code_slug}/")
