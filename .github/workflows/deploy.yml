@@ -3,7 +3,7 @@ name: Build and publish static site
 on:
   push:
     branches: [main]
-    paths-ignore: [README.md, docs/**]
+    paths-ignore: [README.md, BLOG_INDEX.json, docs/**]
   workflow_dispatch:
 
 permissions:
@@ -52,7 +52,7 @@ jobs:
         id: app
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.PUBLISH_APP_ID }}
+          client-id: ${{ vars.PUBLISH_APP_ID }}
           private-key: ${{ secrets.PUBLISH_APP_PRIVATE_KEY }}
           owner: FuTseYi
           repositories: futseyi.github.io

@@ -1,4 +1,4 @@
-name: Synchronize profile README
+name: Synchronize profile README and blog index
 on:
   push:
     branches: [main]
@@ -32,7 +32,7 @@ jobs:
         id: profile_token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.PUBLISH_APP_ID }}
+          client-id: ${{ vars.PUBLISH_APP_ID }}
           private-key: ${{ secrets.PUBLISH_APP_PRIVATE_KEY }}
           permission-contents: write
       - name: Resolve profile bot identity
@@ -41,20 +41,21 @@ jobs:
           GH_TOKEN: ${{ steps.profile_token.outputs.token }}
           APP_SLUG: ${{ steps.profile_token.outputs.app-slug }}
         run: echo "id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
-      - name: Synchronize GitHub Profile README
+      - name: Synchronize GitHub Profile README and blog index
         env:
           GH_TOKEN: ${{ steps.profile_token.outputs.token }}
           BOT_NAME: ${{ steps.profile_token.outputs.app-slug }}[bot]
           BOT_EMAIL: ${{ steps.bot.outputs.id }}+${{ steps.profile_token.outputs.app-slug }}[bot]@users.noreply.github.com
         run: |
+          python scripts/blog_index.py --write
           python scripts/sync_readme.py --sync-profile
-          if git diff --quiet -- README.md; then
-            echo 'Profile README already matches'
+          if git diff --quiet -- README.md BLOG_INDEX.json; then
+            echo 'Profile README and BLOG_INDEX.json already match'
             exit 0
           fi
           gh auth setup-git
           git config user.name "$BOT_NAME"
           git config user.email "$BOT_EMAIL"
-          git add README.md
-          git commit -m "docs: sync README from personal website"
+          git add README.md BLOG_INDEX.json
+          git commit -m "chore: sync README and BLOG_INDEX.json"
           git push origin HEAD:main

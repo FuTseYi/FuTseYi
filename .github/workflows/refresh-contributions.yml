@@ -20,7 +20,7 @@ jobs:
         id: app
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.PUBLISH_APP_ID }}
+          client-id: ${{ vars.PUBLISH_APP_ID }}
           private-key: ${{ secrets.PUBLISH_APP_PRIVATE_KEY }}
           permission-contents: write
       - uses: actions/checkout@v7

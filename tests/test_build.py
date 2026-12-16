@@ -75,9 +75,6 @@ class PostAndIndexTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "out of date"):
                 check_index(root)
 
-    def test_tracked_blog_index_is_current(self):
-        check_index(ROOT)
-
 
 class BuildPipelineTests(unittest.TestCase):
     def render_images(self, source):
