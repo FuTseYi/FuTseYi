@@ -250,8 +250,9 @@ def render_homepage(source_html: str, metadata: dict) -> str:
     if count != 1:
         raise ValueError("index.html: expected one homepage On This Page navigation")
     def sync_portrait_img(match: re.Match[str]) -> str:
-        tag = re.sub(r'\s+(?:width|height)="[^"]*"', "", match[2])
-        dims = f' width="{metadata["image_width"]}" height="{metadata["image_height"]}"'
+        tag = re.sub(r'\s+(?:width|height|style)="[^"]*"', "", match[2])
+        w, h = metadata["image_width"], metadata["image_height"]
+        dims = f' width="{w}" height="{h}" style="--portrait-w:{w};--portrait-h:{h}"'
         return match[1] + (tag[:-2].rstrip() + dims + " />" if tag.endswith("/>") else tag[:-1] + dims + ">")
 
     source_html = re.sub(

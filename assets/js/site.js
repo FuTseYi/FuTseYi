@@ -492,12 +492,11 @@
       const source = pre.querySelector('code') || pre;
       const original = source.textContent;
       const highlighted = pre.parentElement.classList.contains('codehilite') ? pre.parentElement : pre;
+      const language = highlighted.dataset.lang?.trim() || '';
       const container = document.createElement('div');
-      container.className = 'article-code';
+      container.className = language ? 'article-code' : 'article-code article-code--plain';
       highlighted.before(container);
       container.append(highlighted);
-      const toolbar = document.createElement('div');
-      toolbar.className = 'article-code-header';
       const copy = document.createElement('button');
       copy.type = 'button';
       copy.className = 'code-copy';
@@ -508,26 +507,39 @@
       listen(copy, 'click', async () => {
         const request = ++copyRequest;
         let label = 'Copied';
+        let copied = true;
         try {
           await navigator.clipboard.writeText(original);
         } catch {
           label = 'Copy failed';
+          copied = false;
         }
         if (controller.signal.aborted || request !== copyRequest) return;
         clearTimeout(resetTimer);
         timers.delete(resetTimer);
         copy.textContent = label;
         copy.setAttribute('aria-label', label);
+        copy.toggleAttribute('data-copied', copied);
         resetTimer = setTimeout(() => {
           timers.delete(resetTimer);
           if (controller.signal.aborted) return;
           copy.textContent = 'Copy';
           copy.setAttribute('aria-label', 'Copy code');
+          copy.removeAttribute('data-copied');
         }, 2000);
         timers.add(resetTimer);
       });
-      toolbar.append(copy);
-      container.prepend(toolbar);
+      if (language) {
+        const toolbar = document.createElement('div');
+        toolbar.className = 'article-code-header';
+        const badge = document.createElement('span');
+        badge.className = 'code-lang';
+        badge.textContent = language;
+        toolbar.append(badge, copy);
+        container.prepend(toolbar);
+      } else {
+        container.prepend(copy);
+      }
     });
     return () => {
       controller.abort();

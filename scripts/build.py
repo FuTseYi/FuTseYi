@@ -24,8 +24,10 @@ from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape as xml_escape
 
 try:
+    from markdown.extensions.fenced_code import FencedBlockPreprocessor
     from markdown.treeprocessors import Treeprocessor
 except ImportError:  # Allow preview.py to import build before installing requirements.
+    FencedBlockPreprocessor = object
     Treeprocessor = object
 
 if __package__:
@@ -88,10 +90,111 @@ class ArticleTables(Treeprocessor):
                 parent.insert(index, wrapper)
 
 
+PLAIN_CODE_LANGUAGES = {"", "text", "txt", "plain", "plaintext", "none"}
+CODE_LANGUAGE_LABELS = {
+    "bash": "Bash",
+    "c": "C",
+    "c++": "C++",
+    "cmake": "CMake",
+    "console": "Console",
+    "cpp": "C++",
+    "css": "CSS",
+    "diff": "Diff",
+    "docker": "Dockerfile",
+    "dockerfile": "Dockerfile",
+    "doscon": "CMD",
+    "go": "Go",
+    "html": "HTML",
+    "http": "HTTP",
+    "ini": "INI",
+    "java": "Java",
+    "javascript": "JavaScript",
+    "js": "JavaScript",
+    "json": "JSON",
+    "jsonc": "JSONC",
+    "jsx": "JSX",
+    "markdown": "Markdown",
+    "md": "Markdown",
+    "nginx": "Nginx",
+    "powershell": "PowerShell",
+    "ps1": "PowerShell",
+    "pwsh": "PowerShell",
+    "py": "Python",
+    "python": "Python",
+    "rust": "Rust",
+    "scss": "SCSS",
+    "sh": "Shell",
+    "shell": "Shell",
+    "sql": "SQL",
+    "svg": "SVG",
+    "toml": "TOML",
+    "ts": "TypeScript",
+    "tsx": "TSX",
+    "typescript": "TypeScript",
+    "xml": "XML",
+    "yaml": "YAML",
+    "yml": "YAML",
+    "zsh": "Zsh",
+}
+
+
+def format_code_language(raw: str | None) -> str:
+    if not raw:
+        return ""
+    key = raw.strip().lower()
+    if key in PLAIN_CODE_LANGUAGES:
+        return ""
+    return CODE_LANGUAGE_LABELS.get(key, raw.strip())
+
+
+class ArticleFencedCode(FencedBlockPreprocessor):
+    """Attach normalized data-lang metadata to syntax-highlighted fenced blocks."""
+
+    def run(self, lines: list[str]) -> list[str]:
+        text = "\n".join(lines)
+        langs: list[str] = []
+        index = 0
+        while True:
+            match = self.FENCED_BLOCK_RE.search(text, index)
+            if not match:
+                break
+            lang = ""
+            if match.group("attrs"):
+                from markdown.extensions.attr_list import get_attrs_and_remainder
+                attrs, remainder = get_attrs_and_remainder(match.group("attrs"))
+                if remainder:
+                    index = match.end("attrs")
+                    continue
+                _, classes, _ = self.handle_attrs(attrs)
+                if classes:
+                    lang = classes[0]
+            elif match.group("lang"):
+                lang = match.group("lang")
+            langs.append(format_code_language(lang))
+            index = match.end()
+
+        before = len(self.md.htmlStash.rawHtmlBlocks)
+        result = super().run(lines)
+        added = self.md.htmlStash.rawHtmlBlocks[before:]
+        if len(added) == len(langs):
+            for offset, label in enumerate(langs):
+                if not label:
+                    continue
+                block = self.md.htmlStash.rawHtmlBlocks[before + offset]
+                if isinstance(block, str) and block.startswith("<div "):
+                    self.md.htmlStash.rawHtmlBlocks[before + offset] = block.replace(
+                        "<div ", f'<div data-lang="{escape(label, quote=True)}" ', 1
+                    )
+        return result
+
+
 def markdown_parser():
     import markdown
     parser = markdown.Markdown(extensions=["extra", "sane_lists", "toc", "codehilite"],
                                extension_configs={"codehilite": {"guess_lang": False, "linenums": False}})
+    if "fenced_code_block" in parser.preprocessors:
+        original = parser.preprocessors["fenced_code_block"]
+        parser.preprocessors.register(ArticleFencedCode(parser, original.config), "fenced_code_block", 25)
     # Runs after Markdown's inline image conversion; raw HTML is not modified.
     parser.treeprocessors.register(ArticleText(parser), "article_text", 15)
     parser.treeprocessors.register(ArticleTables(parser), "article_tables", 1)

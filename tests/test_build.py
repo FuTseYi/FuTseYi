@@ -96,6 +96,16 @@ class BuildPipelineTests(unittest.TestCase):
         image, = self.render_images('<img src="assets/custom.png">')
         self.assertNotIn("alt", image)
 
+    def test_fenced_code_language_metadata(self):
+        source = (
+            "```powershell\nResolve-DnsName example.com\n```\n\n"
+            "```text\nplain output\n```\n\n"
+            "```\nno language\n```\n"
+        )
+        html = build.markdown_parser().convert(source)
+        self.assertIn('data-lang="PowerShell"', html)
+        self.assertEqual(html.count("data-lang="), 1)
+
     def test_shared_layout_and_title_escaping(self):
         shared = build.shared_layout()
         self.assertNotIn("?v=", shared["css"] + shared["scripts"])
@@ -186,11 +196,12 @@ class MetadataAndVerifyTests(unittest.TestCase):
             generated = render_homepage(source, metadata)
             self.assertIn('property="og:image:width" content="1024"', generated)
             self.assertIn('property="og:image:height" content="1024"', generated)
-            self.assertIn('width="1024" height="1024"', generated)
+            self.assertIn('width="1024" height="1024" style="--portrait-w:1024;--portrait-h:1024"', generated)
             # Also works when source <img> omits width/height attributes completely.
             no_dims = source.replace(' width="600" height="900"', "")
             (root / "index.html").write_text(no_dims, encoding="utf-8")
-            self.assertIn('width="1024" height="1024"', render_homepage(no_dims, load_site_metadata(root)))
+            self.assertIn('width="1024" height="1024" style="--portrait-w:1024;--portrait-h:1024"',
+                          render_homepage(no_dims, load_site_metadata(root)))
 
     def test_canonical_origin_and_page_url_mapping(self):
         with tempfile.TemporaryDirectory() as directory:
