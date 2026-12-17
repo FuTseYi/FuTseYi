@@ -96,6 +96,16 @@ class BuildPipelineTests(unittest.TestCase):
         image, = self.render_images('<img src="assets/custom.png">')
         self.assertNotIn("alt", image)
 
+    def test_fenced_code_language_metadata(self):
+        source = (
+            "```powershell\nResolve-DnsName example.com\n```\n\n"
+            "```text\nplain output\n```\n\n"
+            "```\nno language\n```\n"
+        )
+        html = build.markdown_parser().convert(source)
+        self.assertIn('data-lang="PowerShell"', html)
+        self.assertEqual(html.count("data-lang="), 1)
+
     def test_shared_layout_and_title_escaping(self):
         shared = build.shared_layout()
         self.assertNotIn("?v=", shared["css"] + shared["scripts"])

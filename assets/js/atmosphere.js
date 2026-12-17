@@ -5,11 +5,15 @@
   layer.className = 'atmosphere';
   layer.setAttribute('aria-hidden', 'true');
 
+  const stage = document.createElement('div');
+  stage.className = 'atmosphere-stage';
+
   const glCanvas = document.createElement('canvas');
   const asciiCanvas = document.createElement('canvas');
   glCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   asciiCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
-  layer.append(glCanvas, asciiCanvas);
+  stage.append(glCanvas, asciiCanvas);
+  layer.append(stage);
   document.body.prepend(layer);
 
   // One seed per page load; a numeric query parameter allows reproducible previews.
@@ -565,7 +569,7 @@
   };
 
   const resize = new ResizeObserver(() => {
-    const rect = layer.getBoundingClientRect();
+    const rect = stage.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
     const firstInit = orcas.length === 0;
     width = rect.width;
@@ -601,7 +605,7 @@
     }
   });
 
-  resize.observe(layer);
+  resize.observe(stage);
   new IntersectionObserver(entries => {
     visible = entries[0].isIntersecting;
     schedule();
