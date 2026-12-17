@@ -12,7 +12,6 @@ from functools import cache
 from itertools import groupby
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import unicodedata
@@ -31,10 +30,10 @@ except ImportError:  # Allow preview.py to import build before installing requir
 
 if __package__:
     from .blog_index import post_tags, read_posts
-    from .site_metadata import canonical_page_url, load_site_metadata, render_homepage, render_social_metadata, site_url
+    from .site_metadata import canonical_page_url, image_dimensions, load_site_metadata, render_homepage, render_social_metadata, site_url
 else:
     from blog_index import post_tags, read_posts
-    from site_metadata import canonical_page_url, load_site_metadata, render_homepage, render_social_metadata, site_url
+    from site_metadata import canonical_page_url, image_dimensions, load_site_metadata, render_homepage, render_social_metadata, site_url
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "posts"
@@ -171,34 +170,6 @@ def pretty_date(value: str) -> str:
 def tag_id(tag: str) -> str:
     return "tag-" + hashlib.sha1(tag.encode("utf-8")).hexdigest()[:12]
 
-def image_dimensions(path: Path) -> tuple[int, int]:
-    with path.open("rb") as image:
-        header = image.read(30)
-        if header.startswith(b"\x89PNG\r\n\x1a\n"):
-            return struct.unpack(">II", header[16:24])
-        if header[:3] == b"GIF":
-            return struct.unpack("<HH", header[6:10])
-        if header[:4] == b"RIFF" and header[8:12] == b"WEBP":
-            if header[12:16] == b"VP8X":
-                return int.from_bytes(header[24:27], "little") + 1, int.from_bytes(header[27:30], "little") + 1
-            if header[12:16] == b"VP8L":
-                bits = int.from_bytes(header[21:25], "little")
-                return (bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1
-            if header[12:16] == b"VP8 ":
-                return int.from_bytes(header[26:28], "little") & 0x3fff, int.from_bytes(header[28:30], "little") & 0x3fff
-        if header.startswith(b"\xff\xd8"):
-            image.seek(2)
-            while image.read(1) == b"\xff":
-                marker = image.read(1)[0]
-                if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
-                    continue
-                length = int.from_bytes(image.read(2), "big")
-                if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
-                    size = image.read(5)
-                    return int.from_bytes(size[3:5], "big"), int.from_bytes(size[1:3], "big")
-                image.seek(length - 2, 1)
-    raise ValueError(f"Unsupported image: {path}")
-
 def size_article_images(article: str, folder: Path) -> str:
     def size(match: re.Match[str]) -> str:
         tag = match.group()
@@ -216,7 +187,10 @@ def size_article_images(article: str, folder: Path) -> str:
         path = (folder / unquote(image_url.path)).resolve()
         if not path.is_relative_to(folder.resolve()) or not path.is_file():
             return tag
-        width, height = image_dimensions(path)
+        dimensions = image_dimensions(path)
+        if not dimensions:
+            return tag
+        width, height = dimensions
         return tag[:-2] + f' width="{width}" height="{height}" />' if tag.endswith("/>") else tag[:-1] + f' width="{width}" height="{height}">'
     return re.sub(r'<img\b[^>]*>', size, article)
 

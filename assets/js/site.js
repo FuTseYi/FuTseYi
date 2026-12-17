@@ -149,6 +149,30 @@
     const timers = new Set();
     const listen = (target, type, callback, options = {}) =>
       target.addEventListener(type, callback, { ...options, signal: controller.signal });
+    const polaroid = document.querySelector('.intro-portrait[data-film]');
+    if (polaroid) {
+      const films = ['classic', 'cny', 'xmas'];
+      const seasonalFilm = (now = new Date()) => {
+        const m = now.getMonth() + 1, d = now.getDate();
+        if (m === 12 && d >= 23 && d <= 26) return 'xmas';
+        try {
+          const parts = new Intl.DateTimeFormat('en-u-ca-chinese', { month: 'numeric', day: 'numeric' }).formatToParts(now);
+          const lm = parts.find(p => p.type === 'month')?.value;
+          const ld = Number(parts.find(p => p.type === 'day')?.value);
+          if (lm === '1' && ld >= 1 && ld <= 15) return 'cny';
+        } catch {}
+        return 'classic';
+      };
+      let saved = '';
+      try { saved = sessionStorage.getItem('portrait-film') || ''; } catch {}
+      polaroid.dataset.film = films.includes(saved) ? saved : seasonalFilm();
+      const cycleFilm = () => {
+        const next = films[(films.indexOf(polaroid.dataset.film) + 1) % films.length];
+        polaroid.dataset.film = next;
+        try { sessionStorage.setItem('portrait-film', next); } catch {}
+      };
+      listen(polaroid, 'click', cycleFilm);
+    }
     const article = document.querySelector('.article');
     const readingProgress = article && document.createElement('div');
     if (readingProgress) {

@@ -2,6 +2,7 @@
 from __future__ import annotations
 import mimetypes
 import re
+import struct
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -101,13 +102,51 @@ def canonical_page_url(origin: str, relative_html_path: Path) -> str:
     return origin + "/" + (directory + "/" if directory != "." else "")
 
 
+def image_dimensions(path: Path) -> tuple[int, int] | None:
+    """Read (width, height) from PNG, GIF, WebP, or JPEG headers without external dependencies."""
+    with path.open("rb") as image:
+        header = image.read(30)
+        if header.startswith(b"\x89PNG\r\n\x1a\n") and len(header) >= 24:
+            return struct.unpack(">II", header[16:24])
+        if header[:3] == b"GIF" and len(header) >= 10:
+            return struct.unpack("<HH", header[6:10])
+        if header[:4] == b"RIFF" and header[8:12] == b"WEBP" and len(header) >= 30:
+            if header[12:16] == b"VP8X":
+                return int.from_bytes(header[24:27], "little") + 1, int.from_bytes(header[27:30], "little") + 1
+            if header[12:16] == b"VP8L":
+                bits = int.from_bytes(header[21:25], "little")
+                return (bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1
+            if header[12:16] == b"VP8 ":
+                return int.from_bytes(header[26:28], "little") & 0x3fff, int.from_bytes(header[28:30], "little") & 0x3fff
+        if header.startswith(b"\xff\xd8"):
+            image.seek(2)
+            while image.read(1) == b"\xff":
+                marker_byte = image.read(1)
+                while marker_byte == b"\xff":
+                    marker_byte = image.read(1)
+                if not marker_byte:
+                    break
+                marker = marker_byte[0]
+                if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+                    continue
+                length = int.from_bytes(image.read(2), "big")
+                if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                    size = image.read(5)
+                    if len(size) == 5:
+                        return int.from_bytes(size[3:5], "big"), int.from_bytes(size[1:3], "big")
+                if length < 2:
+                    break
+                image.seek(length - 2, 1)
+    return None
+
+
 def load_site_metadata(root: Path) -> dict:
     """Read shared identity and sharing data from the homepage and its About portrait."""
     parser = _parse_homepage(root)
     origin = _validated_origin(parser.canonical)
     portrait = parser.portrait
-    if any(not portrait.get(key) for key in ("src", "alt", "width", "height")):
-        raise ValueError("index.html: About portrait must define src, alt, width, and height")
+    if any(not portrait.get(key) for key in ("src", "alt")):
+        raise ValueError("index.html: About portrait must define src and alt")
 
     source = portrait["src"]
     parsed_source = urlsplit(source)
@@ -128,6 +167,14 @@ def load_site_metadata(root: Path) -> dict:
     if not image_type or not image_type.startswith("image/"):
         raise ValueError(f"index.html: unsupported About portrait type: {source}")
 
+    detected = image_dimensions(image_path)
+    if detected:
+        image_width, image_height = str(detected[0]), str(detected[1])
+    elif portrait.get("width") and portrait.get("height"):
+        image_width, image_height = str(int(portrait["width"])), str(int(portrait["height"]))
+    else:
+        raise ValueError("index.html: About portrait must define width and height or use a readable image file")
+
     values = parser.meta
     title = parser.title.strip()
     description = values.get("description", "").strip()
@@ -139,8 +186,8 @@ def load_site_metadata(root: Path) -> dict:
         "origin": origin, "title": title, "description": description,
         "site_name": title, "twitter_site": twitter_site,
         "image": image_url, "image_type": image_type,
-        "image_width": str(int(portrait["width"])),
-        "image_height": str(int(portrait["height"])),
+        "image_width": image_width,
+        "image_height": image_height,
         "image_alt": portrait["alt"], "lang": parser.lang,
         "toc_entries": parser.toc_entries,
     }
@@ -202,4 +249,13 @@ def render_homepage(source_html: str, metadata: dict) -> str:
     )
     if count != 1:
         raise ValueError("index.html: expected one homepage On This Page navigation")
+    def sync_portrait_img(match: re.Match[str]) -> str:
+        tag = re.sub(r'\s+(?:width|height)="[^"]*"', "", match[2])
+        dims = f' width="{metadata["image_width"]}" height="{metadata["image_height"]}"'
+        return match[1] + (tag[:-2].rstrip() + dims + " />" if tag.endswith("/>") else tag[:-1] + dims + ">")
+
+    source_html = re.sub(
+        r'(<figure\b[^>]*class="[^"]*\bportrait\b[^"]*"[^>]*>.*?)(<img\b[^>]*>)',
+        sync_portrait_img, source_html, count=1, flags=re.S,
+    )
     return source_html

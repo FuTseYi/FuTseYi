@@ -164,6 +164,34 @@ class MetadataAndVerifyTests(unittest.TestCase):
             self.assertLess(generated.index('href="#second"'), generated.index('href="#first"'))
             self.assertNotIn('href="#unlisted"', generated)
 
+    def test_portrait_dimensions_auto_detected_from_image_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            image = root / "assets/images/profile/portrait.png"
+            image.parent.mkdir(parents=True)
+            # Minimal PNG header declaring 1024 x 1024.
+            image.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8 + (1024).to_bytes(4, "big") + (1024).to_bytes(4, "big"))
+            source = """<!doctype html><html lang="en"><head>
+<meta name="description" content="Auto size">
+<title>Auto</title>
+<!-- SOCIAL-METADATA:START --><!-- SOCIAL-METADATA:END -->
+<link rel="canonical" href="https://example.org/"></head><body>
+<a href="https://x.com/example" rel="me">X</a>
+<figure class="portrait"><div class="intro-portrait"><div class="portrait-frame"><img src="assets/images/profile/portrait.png" alt="Portrait" width="600" height="900"></div></div></figure>
+<section id="about" data-toc-label="About"></section>
+<nav class="page-toc" aria-label="On this page"></nav></body></html>"""
+            (root / "index.html").write_text(source, encoding="utf-8")
+            metadata = load_site_metadata(root)
+            self.assertEqual((metadata["image_width"], metadata["image_height"]), ("1024", "1024"))
+            generated = render_homepage(source, metadata)
+            self.assertIn('property="og:image:width" content="1024"', generated)
+            self.assertIn('property="og:image:height" content="1024"', generated)
+            self.assertIn('width="1024" height="1024"', generated)
+            # Also works when source <img> omits width/height attributes completely.
+            no_dims = source.replace(' width="600" height="900"', "")
+            (root / "index.html").write_text(no_dims, encoding="utf-8")
+            self.assertIn('width="1024" height="1024"', render_homepage(no_dims, load_site_metadata(root)))
+
     def test_canonical_origin_and_page_url_mapping(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
