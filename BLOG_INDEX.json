@@ -1,5 +1,16 @@
 [
   {
+    "slug": "yunamo-cloudflare-domain-redirect",
+    "title": "免费域名注册与重定向实践：Yunamo × Cloudflare",
+    "date": "2026-12-16",
+    "tags": [
+      "Cloudflare",
+      "Cloudflare Pages",
+      "DNS",
+      "Yunamo"
+    ]
+  },
+  {
     "slug": "orca-deepseek-harness-acp",
     "title": "Orca 接入 DeepSeek Harness：通过 ACP 复用账号认证",
     "date": "2026-12-12",
