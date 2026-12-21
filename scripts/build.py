@@ -43,6 +43,8 @@ OUTPUT = ROOT / "blog"
 SITE_METADATA = load_site_metadata(ROOT)
 SITE = SITE_METADATA["origin"]
 SOURCE_REPOSITORY = "https://github.com/FuTseYi/FuTseYi"
+META_CALENDAR_ICON = '<svg class="meta-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2.5"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>'
+META_EDIT_ICON = '<svg class="meta-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4Z"/></svg>'
 
 class ArticleText(Treeprocessor):
     """Render image alternatives and external links consistently."""
@@ -66,6 +68,25 @@ class ArticleText(Treeprocessor):
                 link.set("rel", " ".join(rel))
 
 
+def _visual_width(text: str) -> int:
+    return sum(2 if unicodedata.east_asian_width(ch) in {"W", "F"} else 1 for ch in text)
+
+
+def _cell_text(cell: ET.Element) -> str:
+    return "".join(cell.itertext()).strip()
+
+
+def _is_empty_cell(cell: ET.Element) -> bool:
+    return not _cell_text(cell) and len(cell) == 0
+
+
+def _add_class(element: ET.Element, name: str) -> None:
+    classes = element.get("class", "").split()
+    if name not in classes:
+        classes.append(name)
+        element.set("class", " ".join(classes))
+
+
 class ArticleTables(Treeprocessor):
     def run(self, root):
         for parent in list(root.iter()):
@@ -75,12 +96,63 @@ class ArticleTables(Treeprocessor):
                 headers = table.findall("./thead/tr/th")
                 for header in headers:
                     header.attrib.setdefault("scope", "col")
+
+                group_cells: list[ET.Element] = []
+                data_rows: list[tuple[ET.Element, list[ET.Element]]] = []
+                for row in table.findall("./tbody/tr"):
+                    cells = [c for c in list(row) if c.tag in {"th", "td"}]
+                    if len(cells) >= 3 and _cell_text(cells[0]) and all(_is_empty_cell(c) for c in cells[1:]):
+                        _add_class(row, "table-group-row")
+                        cells[0].set("colspan", str(len(cells)))
+                        style = ";".join(
+                            p for p in cells[0].get("style", "").split(";")
+                            if p.strip() and not p.strip().lower().startswith("text-align")
+                        ).strip()
+                        if style:
+                            cells[0].set("style", style)
+                        else:
+                            cells[0].attrib.pop("style", None)
+                        for extra in cells[1:]:
+                            row.remove(extra)
+                        group_cells.append(cells[0])
+                    else:
+                        data_rows.append((row, cells))
+
+                if group_cells and data_rows and all(len(c) >= 2 and _is_empty_cell(c[0]) for _, c in data_rows):
+                    if headers and (thead_tr := table.find("./thead/tr")) is not None:
+                        thead_tr.remove(headers.pop(0))
+                    for cell0 in group_cells:
+                        cell0.set("colspan", str(max(1, int(cell0.get("colspan", "1")) - 1)))
+                    for row, cells in data_rows:
+                        row.remove(cells.pop(0))
+
+                col_count = max([len(headers), *(len(c) for _, c in data_rows)], default=0)
+                for col_idx in range(col_count):
+                    col_cells = [c[col_idx] for _, c in data_rows if col_idx < len(c)]
+                    non_empty = [t for c in col_cells if (t := _cell_text(c))]
+                    if not non_empty:
+                        continue
+                    header = headers[col_idx] if col_idx < len(headers) else None
+                    widths = [_visual_width(t) for t in non_empty]
+                    if header is not None and (ht := _cell_text(header)):
+                        widths.append(_visual_width(ht))
+                    max_w = max(widths)
+                    col_class = "table-compact" if max_w <= 18 else ("table-label" if max_w <= 34 else "table-prose")
+                    if header is not None:
+                        _add_class(header, col_class)
+                    for cell in col_cells:
+                        _add_class(cell, col_class)
+
                 for cell in table.iter():
                     if cell.tag not in {"th", "td"}:
                         continue
-                    text = "".join(cell.itertext()).strip()
-                    if "/" in text and re.fullmatch(r"[\W_]+", text) and any(unicodedata.category(c) == "So" for c in text):
-                        cell.set("class", (cell.get("class", "") + " table-symbols").strip())
+                    text = _cell_text(cell)
+                    if any(unicodedata.category(c) == "So" for c in text) and _visual_width(text) <= 18:
+                        _add_class(cell, "table-symbols")
+                    for link in cell.iter("a"):
+                        if (lt := _cell_text(link)) and _visual_width(lt) <= 14:
+                            _add_class(link, "table-link-nowrap")
+
                 wrapper = ET.Element("div", {
                     "class": "article-table", "role": "region",
                     "aria-label": "Data table", "tabindex": "0",
@@ -148,43 +220,107 @@ def format_code_language(raw: str | None) -> str:
 
 
 class ArticleFencedCode(FencedBlockPreprocessor):
-    """Attach normalized data-lang metadata to syntax-highlighted fenced blocks."""
+    """Attach normalized data-lang metadata and support indented fences inside list items."""
+
+    INDENTED_FENCE_OPEN_RE = re.compile(r'^(?P<indent>[ \t]+)(?P<fence>`{3,}|~{3,})(?P<info>.*)$')
+    TOP_FENCE_OPEN_RE = re.compile(r'^(`{3,}|~{3,})')
+    CONTINUATION_RE = re.compile(r'^[ ]{1,3}\S')
+    LIST_ITEM_RE = re.compile(r'^(?:\d+\.|[-*+])\s+')
+
+    def _set_block_lang(self, block_index: int, label: str) -> None:
+        if not label:
+            return
+        block = self.md.htmlStash.rawHtmlBlocks[block_index]
+        if isinstance(block, str) and block.startswith("<div "):
+            self.md.htmlStash.rawHtmlBlocks[block_index] = block.replace(
+                "<div ", f'<div data-lang="{escape(label, quote=True)}" ', 1
+            )
+
+    def _attrs_lang(self, raw_attrs: str) -> str | None:
+        from markdown.extensions.attr_list import get_attrs_and_remainder
+        attrs, remainder = get_attrs_and_remainder(raw_attrs)
+        if remainder:
+            return None
+        _, classes, _ = self.handle_attrs(attrs)
+        return format_code_language(classes[0] if classes else "")
+
+    def _info_lang(self, raw_info: str) -> str:
+        info = raw_info.strip()
+        if info.startswith("{") and info.endswith("}"):
+            return self._attrs_lang(info[1:-1]) or ""
+        return format_code_language(info.split()[0] if info else "")
+
+    def _extract_indented_fences(self, lines: list[str]) -> list[str]:
+        out: list[str] = []
+        i, n = 0, len(lines)
+        top_close_re: re.Pattern[str] | None = None
+        while i < n:
+            line = lines[i]
+            if top_close_re is not None:
+                if top_close_re.match(line):
+                    top_close_re = None
+                out.append(line)
+                i += 1
+                continue
+            if top := self.TOP_FENCE_OPEN_RE.match(line):
+                marker = top.group(1)
+                top_close_re = re.compile(rf'^{re.escape(marker[0])}{{{len(marker)},}}[ \t]*$')
+                out.append(line)
+                i += 1
+                continue
+            if m := self.INDENTED_FENCE_OPEN_RE.match(line):
+                fence, info = m.group("fence"), m.group("info")
+                close_re = re.compile(rf'^[ \t]*{re.escape(fence[0])}{{{len(fence)},}}[ \t]*$')
+                j = next((k for k in range(i + 1, n) if close_re.match(lines[k])), n)
+                if j < n:
+                    indent_cols = len(m.group("indent").expandtabs(4))
+                    body = [
+                        (exp := raw.expandtabs(4))[min(indent_cols, len(exp) - len(exp.lstrip(" "))):]
+                        for raw in lines[i + 1 : j]
+                    ]
+                    before = len(self.md.htmlStash.rawHtmlBlocks)
+                    rendered = super().run([fence + info, *body, fence])
+                    if len(self.md.htmlStash.rawHtmlBlocks) == before + 1:
+                        self._set_block_lang(before, self._info_lang(info))
+                    if out and out[-1].strip():
+                        out.append("")
+                    out.extend("    " + r for r in rendered if r.strip())
+                    if j + 1 < n and lines[j + 1].strip():
+                        out.append("")
+                    i = j + 1
+                    had_cont = False
+                    while i < n and self.CONTINUATION_RE.match(lines[i]):
+                        out.append("    " + lines[i].lstrip(" "))
+                        had_cont = True
+                        i += 1
+                    if had_cont and i < n and self.LIST_ITEM_RE.match(lines[i]):
+                        out.append("")
+                    continue
+            out.append(line)
+            i += 1
+        return out
 
     def run(self, lines: list[str]) -> list[str]:
+        lines = self._extract_indented_fences(lines)
         text = "\n".join(lines)
         langs: list[str] = []
         index = 0
-        while True:
-            match = self.FENCED_BLOCK_RE.search(text, index)
-            if not match:
-                break
-            lang = ""
+        while match := self.FENCED_BLOCK_RE.search(text, index):
             if match.group("attrs"):
-                from markdown.extensions.attr_list import get_attrs_and_remainder
-                attrs, remainder = get_attrs_and_remainder(match.group("attrs"))
-                if remainder:
+                label = self._attrs_lang(match.group("attrs"))
+                if label is None:
                     index = match.end("attrs")
                     continue
-                _, classes, _ = self.handle_attrs(attrs)
-                if classes:
-                    lang = classes[0]
-            elif match.group("lang"):
-                lang = match.group("lang")
-            langs.append(format_code_language(lang))
+                langs.append(label)
+            else:
+                langs.append(format_code_language(match.group("lang")))
             index = match.end()
 
         before = len(self.md.htmlStash.rawHtmlBlocks)
         result = super().run(lines)
-        added = self.md.htmlStash.rawHtmlBlocks[before:]
-        if len(added) == len(langs):
+        if len(self.md.htmlStash.rawHtmlBlocks) - before == len(langs):
             for offset, label in enumerate(langs):
-                if not label:
-                    continue
-                block = self.md.htmlStash.rawHtmlBlocks[before + offset]
-                if isinstance(block, str) and block.startswith("<div "):
-                    self.md.htmlStash.rawHtmlBlocks[before + offset] = block.replace(
-                        "<div ", f'<div data-lang="{escape(label, quote=True)}" ', 1
-                    )
+                self._set_block_lang(before + offset, label)
         return result
 
 
@@ -362,7 +498,7 @@ def main() -> None:
         # The frontmatter title is the page H1; preserve existing TOC IDs while shifting body headings.
         article = re.sub(r"<(/?)h([1-5])(?=[\s>])", lambda match: f"<{match[1]}h{int(match[2]) + 1}", article)
         tags = ''.join(f'<a class="post-tag" href="/blog/tags/#{tag_id(tag)}"># {escape(tag)}</a>' for tag in item["tags"])
-        header = f'<a class="back-link" href="/blog/"><span class="link-arrow link-arrow-left" aria-hidden="true"></span>All posts</a><div class="article-head"><span class="blog-kicker">BLOG & NOTES</span><h1>{escape(item["title"])}</h1><div class="article-meta"><time class="post-date" datetime="{item["date"]}">{pretty_date(item["date"])}</time><a class="post-date" href="{SOURCE_REPOSITORY}/edit/main/posts/{slug}/index.md" target="_blank" rel="noopener noreferrer"><em>Edit on GitHub</em></a></div><div class="post-tags">{tags}</div></div>'
+        header = f'<a class="back-link" href="/blog/"><span class="link-arrow link-arrow-left" aria-hidden="true"></span>All posts</a><div class="article-head"><h1>{escape(item["title"])}</h1><div class="article-meta"><time class="post-date" datetime="{item["date"]}">{META_CALENDAR_ICON}<span>{pretty_date(item["date"])}</span></time><a class="post-date" href="{SOURCE_REPOSITORY}/edit/main/posts/{slug}/index.md" target="_blank" rel="noopener noreferrer">{META_EDIT_ICON}<em>Edit on GitHub</em></a></div><div class="post-tags">{tags}</div></div>'
         neighbors = []
         for offset, css_class in ((1, "previous"), (-1, "next")):
             other = position + offset

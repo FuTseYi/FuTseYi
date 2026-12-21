@@ -220,18 +220,25 @@
 
   const CELL_W = 5.6;
   const CELL_H = 9.4;
-  const FONT = '500 9.5px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
-  const BODY_GLYPHS = ['.', ':', '-', '/', '=', '+'];
-  const LIGHT_GLYPHS = ['.', ':', '-'];
+  const FONT = '600 9.8px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+  const BODY_GLYPHS = ['.', ':', '-', '/', '=', '+', '*', '#'];
+  const LIGHT_GLYPHS = ['.', ':', '-', '=', '+'];
 
-  // Three depth-layered orcas (distant -> midground -> foreground).
-  const ORCA_SPECS = [
-    { scale: 0.56, speed: 24, alpha: 0.46, yFrac: 0.26, dorsal: 0.60, phase: 0.6 },
-    { scale: 0.78, speed: 32, alpha: 0.72, yFrac: 0.56, dorsal: 0.85, phase: 2.8 },
-    { scale: 1.00, speed: 40, alpha: 1.00, yFrac: 0.42, dorsal: 1.00, phase: 0.15 }
+  // Curated 5-orca depth pool (priority order: foreground hero -> distant -> midground -> ultrawide companions).
+  const ORCA_POOL = [
+    { scale: 1.00, speed: 40, alpha: 1.00, yFrac: 0.42, dorsal: 1.00, phase: 0.15, startFrac: 0.44, dirSign: 1 },
+    { scale: 0.56, speed: 24, alpha: 0.52, yFrac: 0.24, dorsal: 0.60, phase: 0.60, startFrac: 0.76, dirSign: -1 },
+    { scale: 0.78, speed: 32, alpha: 0.78, yFrac: 0.56, dorsal: 0.85, phase: 2.80, startFrac: 0.18, dirSign: 1 },
+    { scale: 0.64, speed: 27, alpha: 0.60, yFrac: 0.34, dorsal: 0.72, phase: 4.10, startFrac: 0.88, dirSign: -1 },
+    { scale: 0.84, speed: 35, alpha: 0.84, yFrac: 0.28, dorsal: 0.90, phase: 1.70, startFrac: 0.62, dirSign: 1 }
   ];
+  const PALETTES = {
+    dark: { orcaDark: '#69a8e2', orcaRim: '#cde7ff', orcaSaddle: '#a6cdf0', orcaLight: '#f8f6f0', spray: '#d8ecff', gain: 1.0 },
+    light: { orcaDark: '#123e6d', orcaRim: '#256099', orcaSaddle: '#5685b3', orcaLight: '#f7fbff', spray: '#2c6aa6', gain: 0.96 }
+  };
+  const podCount = w => (w < 760 ? 2 : clamp(Math.round(w / 580) + 1, 3, ORCA_POOL.length));
 
-  let width = 1, height = 1, dpr = 1;
+  let width = 1, height = 1, dpr = 1, baseSize = 275;
   let elapsed = 0, entranceStart = 0;
   let visible = true, lost = false, frame = 0, last = 0, acc = 0, lastGlDraw = 0;
   const STEP = 1 / 60;
@@ -239,11 +246,13 @@
 
   const orcas = [];
   const droplets = [];
+  const profileOut = { d: 0, isPectoral: false };
 
   const smoothstep = (e0, e1, x) => {
     const t = clamp((x - e0) / (e1 - e0), 0, 1);
     return t * t * (3 - 2 * t);
   };
+  const verticalFade = y => 1 - clamp((y / height - 0.62) / 0.38, 0, 1);
 
   // Emit rising blowhole mist droplets.
   const emitSpout = (x, y, vxBase, scale) => {
@@ -265,20 +274,20 @@
     orcas.length = 0;
     droplets.length = 0;
     const baseDir = rand() < 0.5 ? 1 : -1;
-    ORCA_SPECS.forEach((spec, idx) => {
-      const dir = idx === 0 ? -baseDir : baseDir;
-      const startFrac = idx === 0 ? 0.74 : idx === 1 ? 0.20 : 0.42;
+    // Sort ascending by scale so painter's order always draws foreground orcas over distant ones.
+    const specs = ORCA_POOL.slice(0, podCount(width)).sort((a, b) => a.scale - b.scale);
+    specs.forEach((spec, idx) => {
       orcas.push({
         spec,
-        dir,
-        x: width * startFrac,
+        dir: baseDir * spec.dirSign,
+        x: width * spec.startFrac,
         y: height * spec.yFrac,
         baseY: height * spec.yFrac,
         swimPhase: spec.phase + rand() * TAU,
         glidePhase: spec.phase + rand() * TAU,
         pitch: 0,
         // Continuous blowhole spout emission window (0..0.48s).
-        blowTimer: idx === 2 ? 1.2 : range(3.0, 6.5),
+        blowTimer: idx === specs.length - 1 ? 1.2 : range(3.0, 6.5),
         blowActive: 0
       });
     });
@@ -286,11 +295,19 @@
 
   const stepWorld = dt => {
     elapsed += dt;
+    let hasVisible = false;
     for (let i = 0; i < orcas.length; i++) {
       const o = orcas[i];
-      const size = 275 * o.spec.scale;
+      const size = baseSize * o.spec.scale;
       const margin = size * 0.85;
-      o.x += o.dir * o.spec.speed * dt;
+      const invSqrt = 1 / Math.sqrt(o.spec.scale);
+      const glideFreq = 0.24 * invSqrt;
+      o.glidePhase += dt * glideFreq;
+      o.swimPhase += dt * 2.05 * invSqrt;
+
+      // Silky stroke-and-glide surge (±9%) synced to the fluke's dual-stroke cycle.
+      const vx = o.spec.speed * (1 + 0.09 * Math.sin(o.swimPhase * 2 - 0.6));
+      o.x += o.dir * vx * dt;
       if (o.dir > 0 && o.x > width + margin) {
         o.x = -margin;
         o.blowActive = 0;
@@ -298,21 +315,26 @@
         o.x = width + margin;
         o.blowActive = 0;
       }
+      const half = size * 0.42;
+      if (o.x > -half * 0.6 && o.x < width + half * 0.6) hasVisible = true;
 
-      const glideFreq = 0.30 / Math.sqrt(o.spec.scale);
-      o.glidePhase += dt * glideFreq;
-      o.swimPhase += dt * (2.2 / Math.sqrt(o.spec.scale));
+      // Incommensurate dual-harmonic arc: unhurried rise/dive that never repeats on a rigid track.
+      const g1 = o.glidePhase;
+      const g2 = o.glidePhase * 0.43 + o.spec.phase * 1.7;
+      const a1 = 20 * o.spec.scale;
+      const a2 = 11 * o.spec.scale;
+      const dy = Math.sin(g1) * a1 + Math.sin(g2) * a2;
+      const vy = (Math.cos(g1) * a1 + Math.cos(g2) * a2 * 0.43) * glideFreq;
+      o.y = o.baseY + dy;
+      const targetPitch = clamp(-Math.atan2(vy, vx * 1.15), -0.20, 0.20);
+      o.pitch += (targetPitch - o.pitch) * Math.min(1, dt * 4.5);
 
-      const amp = 14 * o.spec.scale;
-      o.y = o.baseY + Math.sin(o.glidePhase) * amp;
-      const vy = Math.cos(o.glidePhase) * amp * glideFreq;
-      o.pitch = clamp(-Math.atan2(vy, o.spec.speed * 1.15), -0.18, 0.18);
-
-      // Periodic realistic blowhole spout while cruising inside the viewport.
+      // Breath spout triggers naturally only when cresting near the upper arc inside the viewport.
       const inView = o.x > width * 0.14 && o.x < width * 0.86;
+      const nearCrest = dy < -10 * o.spec.scale && Math.abs(vy) < 6.5;
       o.blowTimer -= dt;
-      if (o.blowTimer <= 0 && inView) {
-        o.blowTimer = range(5.2, 9.0);
+      if (o.blowTimer <= 0 && inView && nearCrest) {
+        o.blowTimer = range(6.5, 11.5);
         o.blowActive = 0.48;
       }
 
@@ -325,6 +347,19 @@
         const blowY = o.y - (-sinP * bxLocal + cosP * byLocal);
         emitSpout(blowX, blowY, o.dir * 10, o.spec.scale);
       }
+    }
+
+    // Zero-empty guarantee: if all orcas drift offscreen simultaneously, glide the closest incoming one to the edge.
+    if (!hasVisible && orcas.length) {
+      let best = orcas[orcas.length - 1];
+      let bestDist = Infinity;
+      for (let i = 0; i < orcas.length; i++) {
+        const o = orcas[i];
+        const dist = o.dir > 0 ? (o.x <= 0 ? -o.x : width - o.x + width) : (o.x >= width ? o.x - width : o.x + width);
+        if (dist < bestDist) { bestDist = dist; best = o; }
+      }
+      const edge = baseSize * best.spec.scale * 0.36;
+      best.x = best.dir > 0 ? -edge : width + edge;
     }
 
     // Update blowhole mist droplets with gravity + gentle air drag.
@@ -361,8 +396,8 @@
   };
 
   // Anatomically refined 2D side-profile Orca SDF: x in [0..1] (snout -> tail), y up.
-  // Returns { d, isPectoral } so dark pectoral fins never get washed out by the white belly.
-  const orcaProfile = (px, py, beat, dorsalScale) => {
+  // Writes into shared profileOut to avoid per-cell allocations on the render hot path.
+  const orcaProfile = (px, py, beat, dorsalScale, cS, sS, cT, sT) => {
     // Full-body dorso-ventral travelling wave: subtle at head, strong whip at tail stock.
     const waveEnv = 0.014 + 0.095 * Math.pow(smoothstep(0.14, 0.96, px), 1.45);
     py -= waveEnv * Math.sin(beat - px * 4.4);
@@ -387,31 +422,24 @@
     const dorsal = Math.max(dorsalX, Math.max(dBase - py, py - dBase - dSpan));
 
     // 3. Broad, dark paddle-shaped pectoral fin with visible rowing/feathering sweep.
-    const sweep = 0.24 * Math.sin(beat - 1.1);
-    const cS = Math.cos(sweep), sS = Math.sin(sweep);
     const sx = px - 0.28, sy = py + 0.05;
-    const fx = cS * sx - sS * sy;
-    const fy = sS * sx + cS * sy;
-    const pectoral = ellipseSdf(fx, fy, 0.085, -0.082, 0.118, 0.052, -0.78);
+    const pectoral = ellipseSdf(cS * sx - sS * sy, sS * sx + cS * sy, 0.085, -0.082, 0.118, 0.052, -0.78);
 
     // 4. Seamless caudal peduncle + expressive flexing crescent tail flukes.
-    const stroke = 0.52 * Math.sin(beat - 3.6);
-    const cT = Math.cos(stroke), sT = Math.sin(stroke);
     const tx = px - 0.91, ty = py + 0.008;
-    const rx = cT * tx - sT * ty;
-    const ry = sT * tx + cT * ty;
+    const rx = cT * tx - sT * ty, ry = sT * tx + cT * ty;
     const upperFluke = segSdf(rx, ry, 0.0, 0.0, 0.118, 0.098, 0.032, 0.010);
     const lowerFluke = segSdf(rx, ry, 0.0, 0.0, 0.108, -0.090, 0.030, 0.010);
     const flukes = smin(upperFluke, lowerFluke, 0.028);
 
     const torso = smin(body, Math.min(dorsal, flukes), 0.024);
-    const d = smin(torso, pectoral, 0.024);
-    return { d, isPectoral: pectoral < body + 0.012 };
+    profileOut.d = smin(torso, pectoral, 0.024);
+    profileOut.isPectoral = pectoral < body + 0.012;
   };
 
   // Rasterize a 2D side-profile Orca onto the crisp monospace character grid.
   const drawAsciiOrca = (orca, pal, reveal) => {
-    const size = 275 * orca.spec.scale;
+    const size = baseSize * orca.spec.scale;
     const halfW = size * 0.72;
     const halfH = size * 0.56;
 
@@ -421,15 +449,19 @@
     const r1 = Math.min(Math.ceil(height / CELL_H), Math.ceil((orca.y + halfH) / CELL_H));
     if (c0 > c1 || r0 > r1) return;
 
-    const cosP = Math.cos(orca.pitch);
-    const sinP = Math.sin(orca.pitch);
-    const baseAlpha = reveal * orca.spec.alpha;
+    const cosP = Math.cos(orca.pitch), sinP = Math.sin(orca.pitch);
     const beat = orca.swimPhase;
+    const sweep = 0.24 * Math.sin(beat - 1.1);
+    const stroke = 0.52 * Math.sin(beat - 3.6);
+    const cS = Math.cos(sweep), sS = Math.sin(sweep);
+    const cT = Math.cos(stroke), sT = Math.sin(stroke);
+    const baseAlpha = reveal * orca.spec.alpha;
     const dorsal = orca.spec.dorsal;
+    let lastFill = '';
 
     for (let r = r0; r <= r1; r++) {
       const py = (r + 0.5) * CELL_H;
-      const vFade = 1 - clamp((py / height - 0.62) / 0.38, 0, 1);
+      const vFade = verticalFade(py);
       if (vFade <= 0.02) continue;
 
       for (let c = c0; c <= c1; c++) {
@@ -440,7 +472,8 @@
         const qy = sinP * wx + cosP * wy;
         if (qx < -0.06 || qx > 1.18 || qy < -0.40 || qy > 0.46) continue;
 
-        const { d, isPectoral } = orcaProfile(qx, qy, beat, dorsal);
+        orcaProfile(qx, qy, beat, dorsal, cS, sS, cT, sT);
+        const { d, isPectoral } = profileOut;
         if (d > 0.012) continue;
 
         const solid = smoothstep(0.012, -0.028, d);
@@ -457,27 +490,26 @@
         // Deterministic micro-hash for subtle code-texture variety without flickering.
         const h = ((c * 17 + r * 31) & 3) * 0.08;
 
-        let ch, alpha;
+        let ch, fill, alpha;
         if (eyePatch > 0.46 || belly > 0.52) {
-          const idx = clamp(Math.floor((solid + h) * LIGHT_GLYPHS.length), 0, LIGHT_GLYPHS.length - 1);
-          ch = LIGHT_GLYPHS[idx];
-          ctx.fillStyle = pal.orcaLight;
-          alpha = baseAlpha * vFade * (0.48 + solid * 0.42);
+          ch = LIGHT_GLYPHS[clamp(Math.floor((solid + h) * LIGHT_GLYPHS.length), 0, LIGHT_GLYPHS.length - 1)];
+          fill = pal.orcaLight;
+          alpha = baseAlpha * vFade * (0.62 + solid * 0.36);
         } else if (saddle > 0.45) {
-          ch = solid > 0.5 ? '-' : ':';
-          ctx.fillStyle = pal.orcaSaddle;
-          alpha = baseAlpha * vFade * (0.38 + solid * 0.36);
+          ch = solid > 0.5 ? '=' : ':';
+          fill = pal.orcaSaddle;
+          alpha = baseAlpha * vFade * (0.46 + solid * 0.38);
         } else if (rim >= 0.35) {
           ch = solid > 0.5 ? '/' : ':';
-          ctx.fillStyle = pal.orcaRim;
-          alpha = baseAlpha * vFade * (0.42 + rim * 0.44);
+          fill = pal.orcaRim;
+          alpha = baseAlpha * vFade * (0.52 + rim * 0.44);
         } else {
-          const idx = clamp(Math.floor(clamp(solid - h, 0, 0.99) * BODY_GLYPHS.length), 0, BODY_GLYPHS.length - 1);
-          ch = BODY_GLYPHS[idx];
-          ctx.fillStyle = pal.orcaDark;
-          alpha = baseAlpha * vFade * (0.34 + solid * 0.46);
+          ch = BODY_GLYPHS[clamp(Math.floor(clamp(solid - h, 0, 0.99) * BODY_GLYPHS.length), 0, BODY_GLYPHS.length - 1)];
+          fill = pal.orcaDark;
+          alpha = baseAlpha * vFade * (0.48 + solid * 0.48);
         }
 
+        if (fill !== lastFill) ctx.fillStyle = lastFill = fill;
         ctx.globalAlpha = alpha;
         ctx.fillText(ch, c * CELL_W, r * CELL_H + CELL_H * 0.84);
       }
@@ -490,8 +522,7 @@
     for (let i = 0; i < droplets.length; i++) {
       const d = droplets[i];
       const p = d.age / d.life;
-      const vFade = 1 - clamp((d.y / height - 0.62) / 0.38, 0, 1);
-      const alpha = reveal * vFade * Math.sin(Math.min(1, p) * Math.PI) * 0.78;
+      const alpha = reveal * verticalFade(d.y) * Math.sin(Math.min(1, p) * Math.PI) * 0.78;
       if (alpha <= 0.02) continue;
       const ch = p < 0.25 ? '|' : p < 0.5 ? ':' : p < 0.78 ? '\'' : '.';
       ctx.globalAlpha = alpha;
@@ -521,9 +552,7 @@
 
     // Layer 2: Ultra-minimalist translucent code-art Orca pod + blowhole spray.
     if (ctx) {
-      const pal = isDark
-        ? { orcaDark: '#5b9bd5', orcaRim: '#b8dbf8', orcaSaddle: '#9cc4e8', orcaLight: '#f6f3ec', spray: '#cde4fa', gain: 0.94 }
-        : { orcaDark: '#1b5086', orcaRim: '#2e6ba8', orcaSaddle: '#6593bf', orcaLight: '#a6c6e4', spray: '#3c78b4', gain: 0.86 };
+      const pal = isDark ? PALETTES.dark : PALETTES.light;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
       ctx.font = FONT;
@@ -571,10 +600,10 @@
   const resize = new ResizeObserver(() => {
     const rect = stage.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) return;
-    const firstInit = orcas.length === 0;
     width = rect.width;
     height = rect.height;
     dpr = Math.min(devicePixelRatio || 1, 2);
+    baseSize = 275 * clamp(width / 1200, 0.74, 1.06);
 
     if (glReady && !lost) {
       const glDpr = Math.min(devicePixelRatio || 1, 1.25);
@@ -591,7 +620,7 @@
     if (asciiCanvas.width !== aw) asciiCanvas.width = aw;
     if (asciiCanvas.height !== ah) asciiCanvas.height = ah;
 
-    if (firstInit) {
+    if (orcas.length !== podCount(width)) {
       initOrcas();
     } else {
       for (let i = 0; i < orcas.length; i++) {
