@@ -4,8 +4,6 @@ date: 2025-07-17
 tags: Ubuntu, Linux, Development
 ---
 
-![](assets/linux.gif)
-
 # 我新机到手一般都会做如下配置
 
 > 按顺序执行

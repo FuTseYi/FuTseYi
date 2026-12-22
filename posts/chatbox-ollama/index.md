@@ -4,7 +4,6 @@ date: 2025-06-11
 tags: Chatbox, Ollama, LLM
 ---
 
-![](assets/image.gif)
 
 ## 在服务器上安装并用 systemd 管理 Ollama
 

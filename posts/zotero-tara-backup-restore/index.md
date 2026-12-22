@@ -4,7 +4,6 @@ date: 2025-07-21
 tags: Zotero, Backup, Tara Plugin
 ---
 
-![](./assets/logo.png)
 
 > 原文 [蒲公英 \| Zotero 中文社区](https://zotero-chinese.com/user-guide/plugins/tara)
 
