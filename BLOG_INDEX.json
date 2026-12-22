@@ -74,16 +74,6 @@
     ]
   },
   {
-    "slug": "codex-browser-computer-use-network-issue",
-    "title": "Codex Browser 与 Computer Use 网络异常排查",
-    "date": "2026-09-26",
-    "tags": [
-      "Codex",
-      "Proxy",
-      "Troubleshooting"
-    ]
-  },
-  {
     "slug": "onedrive-proxy-login-uwp",
     "title": "Windows 代理环境下 OneDrive 登录异常排查",
     "date": "2026-09-24",
@@ -92,16 +82,6 @@
       "Windows",
       "Proxy",
       "Troubleshooting"
-    ]
-  },
-  {
-    "slug": "clash-verge-campus-network-proxy",
-    "title": "Clash Verge 校园网代理连接异常排查",
-    "date": "2026-09-24",
-    "tags": [
-      "Clash Verge",
-      "Network",
-      "Proxy"
     ]
   },
   {
@@ -135,16 +115,6 @@
     ]
   },
   {
-    "slug": "fushi-zucuo-2026",
-    "title": "傅氏祖厝重建落成记：一生难忘，仅此一次",
-    "date": "2026-01-20",
-    "tags": [
-      "Family",
-      "Heritage",
-      "Event"
-    ]
-  },
-  {
     "slug": "waline-email-notifications",
     "title": "Waline 邮件通知配置：iCloud 与 Gmail",
     "date": "2025-10-12",
@@ -175,21 +145,11 @@
     ]
   },
   {
-    "slug": "yolo-v7-rk3588-deployment",
-    "title": "YOLOv7 在 RK3588 上的部署与多线程优化",
+    "slug": "yolo-rk3588-deployment",
+    "title": "YOLOv7 与 YOLO11 在 RK3588 上的部署与多线程优化",
     "date": "2025-07-27",
     "tags": [
       "YOLOv7",
-      "RK3588",
-      "RKNN",
-      "Edge AI"
-    ]
-  },
-  {
-    "slug": "yolo-v11-rk3588-deployment",
-    "title": "YOLO11 在 RK3588 上的部署与多线程优化",
-    "date": "2025-07-26",
-    "tags": [
       "YOLO11",
       "RK3588",
       "RKNN",
@@ -287,16 +247,6 @@
     ]
   },
   {
-    "slug": "rknn-yolov7",
-    "title": "YOLOv7 目标检测模型训练与 RKNN 适配",
-    "date": "2025-07-08",
-    "tags": [
-      "YOLOv7",
-      "RKNN",
-      "Edge AI"
-    ]
-  },
-  {
     "slug": "jetson-orin-nano-guide",
     "title": "Jetson Orin Nano 开发指南",
     "date": "2025-07-08",
@@ -323,16 +273,6 @@
     "tags": [
       "Vulcan Salute",
       "Pop Culture"
-    ]
-  },
-  {
-    "slug": "mcp-introduction",
-    "title": "初识 MCP：概念与应用",
-    "date": "2025-06-16",
-    "tags": [
-      "MCP",
-      "AI Agents",
-      "Tooling"
     ]
   },
   {
