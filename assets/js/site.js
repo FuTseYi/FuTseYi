@@ -166,10 +166,39 @@
       let saved = '';
       try { saved = sessionStorage.getItem('portrait-film') || ''; } catch {}
       polaroid.dataset.film = films.includes(saved) ? saved : seasonalFilm();
+      let peelSwapTimer = 0;
+      let peelEndTimer = 0;
+      let pendingFilm = '';
+      const applyFilm = (film) => {
+        polaroid.dataset.film = film;
+        try { sessionStorage.setItem('portrait-film', film); } catch {}
+      };
+      const schedulePeel = (prev, fn, ms) => {
+        if (prev) { clearTimeout(prev); timers.delete(prev); }
+        const id = setTimeout(() => { timers.delete(id); fn(); }, ms);
+        timers.add(id);
+        return id;
+      };
       const cycleFilm = () => {
-        const next = films[(films.indexOf(polaroid.dataset.film) + 1) % films.length];
-        polaroid.dataset.film = next;
-        try { sessionStorage.setItem('portrait-film', next); } catch {}
+        const current = pendingFilm || polaroid.dataset.film;
+        const next = films[(films.indexOf(current) + 1) % films.length];
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          applyFilm(next);
+          return;
+        }
+        pendingFilm = next;
+        polaroid.classList.remove('is-peeling');
+        void polaroid.offsetWidth;
+        polaroid.classList.add('is-peeling');
+        peelSwapTimer = schedulePeel(peelSwapTimer, () => {
+          peelSwapTimer = 0;
+          applyFilm(next);
+          pendingFilm = '';
+        }, 205);
+        peelEndTimer = schedulePeel(peelEndTimer, () => {
+          peelEndTimer = 0;
+          polaroid.classList.remove('is-peeling');
+        }, 480);
       };
       listen(polaroid, 'click', cycleFilm);
     }
