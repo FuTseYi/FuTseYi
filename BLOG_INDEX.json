@@ -1,5 +1,15 @@
 [
   {
+    "slug": "ai-agent-five-step-collaboration",
+    "title": "AI 越快，人越忙：Agent 协作的五步拆解",
+    "date": "2026-12-26",
+    "tags": [
+      "LLM",
+      "AI Agent",
+      "Productivity"
+    ]
+  },
+  {
     "slug": "yunamo-cloudflare-domain-redirect",
     "title": "免费域名注册与重定向实践：Yunamo × Cloudflare",
     "date": "2026-12-16",

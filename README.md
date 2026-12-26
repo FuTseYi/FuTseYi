@@ -32,11 +32,11 @@ Hey, I'm **FuTseYi** (傅謝懿). Just **Shine** is fine. I'm an MPhil student a
 
 ## Recent Blog
 
+- [AI 越快，人越忙：Agent 协作的五步拆解](https://www.futseyi.com/blog/ai-agent-five-step-collaboration/)
 - [免费域名注册与重定向实践：Yunamo × Cloudflare](https://www.futseyi.com/blog/yunamo-cloudflare-domain-redirect/)
 - [Orca 接入 DeepSeek Harness：通过 ACP 复用账号认证](https://www.futseyi.com/blog/orca-deepseek-harness-acp/)
 - [GitHub README 透明图片出现灰底的解决方法](https://www.futseyi.com/blog/github-readme-transparent-image-background/)
 - [把 GitHub 变成内容后台：HKUST-ELPA 的 Serverless 实践](https://www.futseyi.com/blog/hkust-elpa-serverless-github-native-cms/)
 - [Cloudflare Email Routing：自有域名邮件转发实践](https://www.futseyi.com/blog/cloudflare-email-routing-outlook-forwarding/)
-- [百度网盘与 OneDrive 的文件同步与备份实践](https://www.futseyi.com/blog/baidu-netdisk-onedrive-sync-backup/)
 
 [View all articles](https://www.futseyi.com/blog/)
