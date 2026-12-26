@@ -6,7 +6,7 @@ tags: Orca, DeepSeek, ACP, Troubleshooting
 
 本机已登录 DeepSeek Harness Desktop，想通过 ACP 接入 Orca 并直接复用已有账号认证，不额外配 API Key。过程中先后解决了 Node.js 版本不兼容和 ACP 默认路由指向 API Key 的问题。
 
-## 1. 升级 Node.js 到 24
+## 升级 Node.js 到 24
 
 Orca 的 Chat 模式通过 `dsh --profile acp` 启动，只需安装 DeepSeek Harness CLI（不依赖 `dsh-tui`）：
 
@@ -32,7 +32,7 @@ winget install --id OpenJS.NodeJS.24 --exact --source winget --location "D:\Dev\
 
 升级后 `node -v` 为 `v24.22.3`，`dsh --version` 正常。
 
-## 2. 定位 Orca 认证失败原因
+## 定位 Orca 认证失败原因
 
 手动执行 `dsh --profile acp` 无报错，但在 Orca 中新建 DeepSeek Harness 会话直接 `Failed`，提示未登录或缺少认证。
 
@@ -84,7 +84,7 @@ model: deepseek-v4-flash
 
 这个问题在 Orca 仓库已有对应反馈（[stablyai/orca#62094](https://github.com/stablyai/orca/issues/62094)）：DSH Desktop 登录后只会把 `deepseek-account` 写进 `profiles/desktop/cordis.patch.yml`，而 `acp` profile 仍默认指向 `deepseek-official`。
 
-## 3. 覆盖 `acp` Profile 配置
+## 覆盖 `acp` Profile 配置
 
 DSH 在 `~/.dsh/profiles/<profile>/cordis.patch.yml` 支持按 profile 单独覆盖配置。确认 `$env:USERPROFILE\.dsh\profiles\acp\cordis.patch.yml` 初始为空数组 `[]` 后，将两处 `provider` 改为 `deepseek-account`：
 
@@ -106,7 +106,7 @@ $p = "$env:USERPROFILE\.dsh\profiles\acp\cordis.patch.yml"
 '@ | Set-Content -Path $p -Encoding utf8
 ```
 
-## 4. 验证
+## 验证
 
 再次查看 `acp` 实际生效配置：
 
